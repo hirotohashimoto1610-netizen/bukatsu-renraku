@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>部活連絡</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2e9e6a">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="部活連絡">
+<style>
+:root{--bg:#f3f8f5;--card:#fff;--tx:#1f2a24;--sub:#6c7d73;--bd:#dbe7e0;--ac:#2e9e6a;--acbg:#e2f4ea;--ok:#1f8a58;--ng:#c0483f;--wn:#b9770e}
+@media(prefers-color-scheme:dark){:root{--bg:#121714;--card:#1b221e;--tx:#e9f1ec;--sub:#96a89d;--bd:#2c3731;--ac:#52c48c;--acbg:#1d3a2b;--ok:#6fd49b;--ng:#ff8c82;--wn:#f0b96a}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--tx);font:16px/1.55 -apple-system,"Hiragino Sans","Yu Gothic",sans-serif;-webkit-text-size-adjust:100%}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#app{max-width:640px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 14px 40px}
+#app.m{max-width:none;padding:0}
+h1{font-size:20px;margin:4px 0 8px}
+.sub{color:var(--sub);font-size:13px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin:10px 0}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.sp{justify-content:space-between}
+button{font:inherit;min-height:44px;padding:8px 16px;border-radius:12px;border:1px solid var(--bd);background:var(--card);color:var(--tx)}
+button.pri{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:600}
+button.sm{min-height:36px;padding:4px 12px;font-size:14px}
+button.dg{color:var(--ng)}
+input,textarea,select{font:inherit;width:100%;min-height:44px;padding:8px 10px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx)}
+input[type=time],input[type=date]{width:auto;min-width:130px}
+textarea{resize:none}
+.warn{background:#fbe7e4;color:var(--ng);padding:8px 12px;border-radius:10px;font-size:13px;margin:8px 0}
+@media(prefers-color-scheme:dark){.warn{background:#412522}}
+label.f{font-size:13px;color:var(--sub);display:block;margin:10px 0 2px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
+#shell{display:flex;flex-direction:column;height:100vh;height:100dvh;max-width:720px;margin:0 auto}
+#top{display:flex;justify-content:space-between;align-items:center;padding:calc(8px + env(safe-area-inset-top)) 14px 6px}
+#top b{font-size:18px}
+#pages{flex:1;min-height:0;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+#pages::-webkit-scrollbar{display:none}
+.pg{flex:0 0 100%;min-width:0;overflow-y:auto;scroll-snap-align:start;scroll-snap-stop:always;padding:4px 14px 16px}
+#dots{display:grid;grid-template-columns:repeat(3,1fr);background:var(--card);border-top:1px solid var(--bd);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+#dots button{border:0;background:none;min-height:46px;font-size:12px;color:var(--sub);border-radius:8px;line-height:1.3}
+#dots button b{display:block;font-size:16px;letter-spacing:4px;color:var(--bd)}
+#dots button.on{color:var(--ac);font-weight:700}
+#dots button.on b{color:var(--ac)}
+.chips{display:flex;gap:6px;margin:6px 0}
+.chip{min-height:34px;padding:2px 14px;font-size:14px;border-radius:99px}
+.chip.on{background:var(--ac);border-color:var(--ac);color:#fff}
+.rk{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--bd)}
+.rk:first-of-type{border-top:0}
+.rk .n{width:30px;text-align:center;font-weight:700;color:var(--sub)}
+.rk.top .n{color:var(--ac);font-size:18px}
+.rk .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rk .c{font-size:13px;white-space:nowrap}
+.rk .c b{font-size:15px}
+.rep{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.rep button{min-height:56px;font-weight:700;font-size:16px;color:#fff;border:0}
+.b-a{background:#d96b5f}.b-l{background:#e0a030}.b-e{background:#4e9bd4}
+.tag{display:inline-block;font-size:12px;padding:0 8px;border-radius:99px;margin-left:4px}
+.t-p{background:#fff3d6;color:var(--wn)}.t-o{background:var(--acbg);color:var(--ok)}.t-r{background:#fbe7e4;color:var(--ng)}
+@media(prefers-color-scheme:dark){.t-p{background:#42361b}.t-r{background:#412522}}
+.li{padding:9px 0;border-top:1px solid var(--bd)}
+.li:first-of-type{border-top:0}
+.nt{background:var(--acbg);border:1px solid var(--ac);border-radius:12px;padding:10px 12px;margin:8px 0;font-size:14px}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--bg);width:100%;max-width:640px;max-height:92vh;overflow-y:auto;border-radius:18px 18px 0 0;padding:16px 14px calc(20px + env(safe-area-inset-bottom))}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.seg button.on{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:700}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}
+.cal .h{font-size:11px;color:var(--sub)}
+.cal button{min-height:46px;padding:2px;font-size:14px;border-radius:10px;border:1px solid transparent;background:none;line-height:1.2}
+.cal button.sel{background:var(--acbg);border-color:var(--ac)}
+.cal button.today b{color:var(--ac);text-decoration:underline}
+.cal .dots{display:block;height:8px;line-height:8px}
+.cal .dots i{display:inline-block;width:6px;height:6px;border-radius:50%;margin:0 1px;background:var(--ac)}
+.cal .dots i.r{background:#d96b5f}
+</style>
+<div id="app"></div>
+<script type="module">
+/* ====== Firebase 設定（自分のプロジェクトの値に置き換える） ====== */
+const FIREBASE_CONFIG={apiKey:"AIzaSyAhzJoIGAv2wDmEL2rBcELTv127kASrH5w",authDomain:"bukatsu-renraku.firebaseapp.com",projectId:"bukatsu-renraku",storageBucket:"bukatsu-renraku.firebasestorage.app",messagingSenderId:"150457102852",appId:"1:150457102852:web:3ffdc134922ee215a43b51"};
+/* ================================================================ */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>ymd(new Date());
+const WD='日月火水木金土';
+const fmtD=k=>{const d=new Date(k+'T00:00:00');return (d.getMonth()+1)+'/'+d.getDate()+'('+WD[d.getDay()]+')'};
+const uid8=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const fyStart=()=>{const d=new Date(),y=d.getMonth()>=3?d.getFullYear():d.getFullYear()-1;return y+'-04-01'};
+const TL={absent:'欠席',late:'遅刻',early:'早退'};
+const emsg=c=>({'auth/invalid-credential':'メールアドレスまたはパスワードが違います','auth/wrong-password':'メールアドレスまたはパスワードが違います','auth/user-not-found':'メールアドレスまたはパスワードが違います','auth/email-already-in-use':'このメールアドレスは登録済みです。「ログイン」を押してください','auth/weak-password':'パスワードは6文字以上にしてください','auth/invalid-email':'メールアドレスの形式が正しくありません','auth/missing-password':'パスワードを入力してください','auth/operation-not-allowed':'Firebaseでメール/パスワードのログインが有効になっていません','auth/network-request-failed':'通信に失敗しました','auth/too-many-requests':'試行回数が多すぎます。しばらく待ってください','permission-denied':'権限がありません（Firestoreのルールを確認してください）'}[c]||'エラー: '+c);
+let DB=null;
+const A={stage:'boot',u:null,cid:null,club:null,mem:{},memLoaded:false,reports:[],reasons:{},tasks:[],events:[],period:'fy',showAll:false,cm:null,csel:today(),seenN:0,subs:[],rsub:null,rsubKey:'',psub:null,err:'',info:''};
+{const d=new Date();A.cm={y:d.getFullYear(),m:d.getMonth()}}
+
+/* ====== Firebase 実装 ====== */
+async function makeFirebase(){
+  const B='https://www.gstatic.com/firebasejs/10.14.1/';
+  const [App,Au,Fs]=await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-auth.js'),import(B+'firebase-firestore.js')]);
+  const app=App.initializeApp(FIREBASE_CONFIG),auth=Au.getAuth(app);
+  let db;try{db=Fs.initializeFirestore(app,{localCache:Fs.persistentLocalCache()})}catch(e){db=Fs.getFirestore(app)}
+  const col=(c,n)=>Fs.collection(db,'clubs',c,n);
+  return {
+    onAuth:cb=>Au.onAuthStateChanged(auth,u=>cb(u?{uid:u.uid,email:u.email}:null)),
+    signIn:(e,p)=>Au.signInWithEmailAndPassword(auth,e,p),
+    signUp:(e,p)=>Au.createUserWithEmailAndPassword(auth,e,p),
+    signOut:()=>Au.signOut(auth),reset:e=>Au.sendPasswordResetEmail(auth,e),
+    getUser:async u=>{const s=await Fs.getDoc(Fs.doc(db,'users',u));return s.exists()?s.data():null},
+    setUser:(u,d)=>Fs.setDoc(Fs.doc(db,'users',u),d),
+    clearUser:u=>Fs.deleteDoc(Fs.doc(db,'users',u)),
+    clubGet:async c=>{const s=await Fs.getDoc(Fs.doc(db,'clubs',c));return s.exists()?s.data():null},
+    clubCreate:(c,d)=>Fs.setDoc(Fs.doc(db,'clubs',c),d),
+    clubListen:(c,cb,er)=>Fs.onSnapshot(Fs.doc(db,'clubs',c),s=>cb(s.exists()?s.data():null),er),
+    getMember:async(c,u)=>{const s=await Fs.getDoc(Fs.doc(db,'clubs',c,'members',u));return s.exists()?s.data():null},
+    listen:(c,n,q,cb,er)=>{
+      const k=[];(q.where||[]).forEach(w=>k.push(Fs.where(...w)));
+      return Fs.onSnapshot(Fs.query(col(c,n),...k),s=>cb(s.docs.map(d=>({id:d.id,...d.data()}))),er);
+    },
+    set:(c,n,id,d)=>Fs.setDoc(Fs.doc(db,'clubs',c,n,id),d,{merge:true}),
+    del:(c,n,id)=>Fs.deleteDoc(Fs.doc(db,'clubs',c,n,id))
+  };
+}
+
+/* ====== 状態の読み取り ====== */
+const isAdmin=()=>(A.mem[A.u.uid]||{}).role==='admin';
+const mlist=()=>Object.entries(A.mem).map(([uid,m])=>({uid,...m})).sort((a,b)=>(a.role==='admin'?0:1)-(b.role==='admin'?0:1)||(a.t||0)-(b.t||0));
+const admins=()=>mlist().filter(m=>m.role==='admin');
+const name=uid=>(A.mem[uid]||{}).name||'（退部）';
+function status(r){
+  if(r.rj)return 'rejected';
+  const ad=admins();if(!ad.length)return 'pending';
+  return ad.every(a=>r.ap&&r.ap[a.uid])?'approved':'pending';
+}
+const aptime=r=>Math.max(0,...Object.values(r.ap||{}).map(Number));
+const apCount=r=>admins().filter(a=>r.ap&&r.ap[a.uid]).length;
+const tagHTML=r=>{const s=status(r);return s==='approved'?'<span class="tag t-o">承認済み</span>':s==='rejected'?'<span class="tag t-r">却下</span>':`<span class="tag t-p">承認待ち ${apCount(r)}/${admins().length}</span>`};
+const repText=r=>r.type==='late'?`遅刻（${esc(r.time)}到着）`:r.type==='early'?`早退（${esc(r.time)}）`:'欠席';
+const inPeriod=(r,p)=>p==='all'||(p==='month'?r.date.slice(0,7)===today().slice(0,7):r.date>=fyStart());
+function counts(p){
+  const c={};mlist().forEach(m=>c[m.uid]={uid:m.uid,name:m.name,a:0,l:0,e:0});
+  A.reports.forEach(r=>{if(!c[r.uid]||status(r)!=='approved'||!inPeriod(r,p))return;c[r.uid][{absent:'a',late:'l',early:'e'}[r.type]]++});
+  return Object.values(c).sort((x,y)=>y.a-x.a||(y.l+y.e)-(x.l+x.e)||x.name.localeCompare(y.name,'ja'));
+}
+
+/* ====== 画面 ====== */
+function unsubAll(){A.subs.forEach(f=>f&&f());A.subs=[];if(A.rsub)A.rsub();A.rsub=null;A.rsubKey='';if(A.psub)A.psub();A.psub=null}
+function render(){
+  const a=$('app');a.className=A.stage==='main'?'m':'';
+  if(A.stage==='boot'){a.innerHTML=`<h1>部活連絡</h1>${A.err?`<div class="warn">${esc(A.err)}</div>`:'<div class="sub">読み込み中…</div>'}`;return}
+  if(A.stage==='login')return renderLogin();
+  if(A.stage==='setup')return renderSetup();
+  renderShell();
+}
+function renderLogin(){
+  const e0=$('em')?$('em').value:'',p0=$('pw')?$('pw').value:'';
+  $('app').innerHTML=`<h1>部活連絡</h1><div class="sub">欠席・遅刻・早退の連絡と承認、仕事の割り当て、大会の予定</div>
+  <div class="card"><label class="f">メールアドレス</label><input id="em" type="email" autocomplete="username"><label class="f">パスワード（6文字以上）</label><input id="pw" type="password" autocomplete="current-password">
+  ${A.err?`<div class="warn">${esc(A.err)}</div>`:''}${A.info?`<div class="sub" style="margin-top:8px">${esc(A.info)}</div>`:''}
+  <div class="row" style="margin-top:12px"><button class="pri" id="li">ログイン</button><button id="su">新規登録</button><button class="sm" id="fg">パスワードを忘れた</button></div></div>`;
+  $('em').value=e0;$('pw').value=p0;
+  const go=async fn=>{A.err='';A.info='';try{await fn()}catch(e){A.err=emsg(e.code||e.message);renderLogin()}};
+  $('li').onclick=()=>go(()=>DB.signIn($('em').value.trim(),$('pw').value));
+  $('su').onclick=()=>go(()=>DB.signUp($('em').value.trim(),$('pw').value));
+  $('fg').onclick=()=>go(async()=>{const e=$('em').value.trim();if(!e)throw{message:'メールアドレスを入力してください'};await DB.reset(e);A.info='再設定メールを送信しました（迷惑メールも確認してください）';renderLogin()});
+}
+const genCode=()=>{const s='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let o='';for(const x of crypto.getRandomValues(new Uint8Array(10)))o+=s[x%s.length];return o};
+function renderSetup(){
+  const n0=$('dn')?$('dn').value:'';
+  $('app').innerHTML=`<h1>はじめに</h1><div class="sub">${esc(A.u.email)} でログイン中</div>
+  ${A.info?`<div class="warn">${esc(A.info)}</div>`:''}${A.err?`<div class="warn">${esc(A.err)}</div>`:''}
+  <div class="card"><label class="f">あなたの名前（部員に見える名前）</label><input id="dn" maxlength="12" placeholder="例：山田 太郎"></div>
+  <div class="card"><b>招待コードで参加する</b><div class="sub">管理者から教えてもらったコードを入れます。</div>
+  <input id="cd" maxlength="10" placeholder="招待コード" autocapitalize="characters" style="margin-top:8px"><div style="margin-top:8px"><button class="pri" id="jn">参加する</button></div></div>
+  <div class="card"><b>部を新しく作る（最初の管理者だけ）</b><div class="sub">作った人が管理者になります。</div>
+  <input id="fn" maxlength="20" placeholder="部の名前（例：軟式テニス部）" style="margin-top:8px"><div style="margin-top:8px"><button id="mk">部を作る</button></div></div>
+  <div><button class="sm" id="lo">ログアウト</button></div>`;
+  $('dn').value=n0;
+  const dn=()=>{const v=$('dn').value.trim();if(!v){A.err='名前を入力してください';A.info='';renderSetup();return null}return v};
+  $('mk').onclick=async()=>{const n=dn();if(!n)return;const code=genCode();A.err='';A.info='';
+    try{await DB.setUser(A.u.uid,{clubId:code});await DB.clubCreate(code,{name:$('fn').value.trim()||'部活',owner:A.u.uid,created:Date.now()});await DB.set(code,'members',A.u.uid,{name:n,role:'admin',t:Date.now()});enterClub(code)}catch(e){A.err=emsg(e.code||e.message);renderSetup()}};
+  $('jn').onclick=async()=>{const n=dn();if(!n)return;const code=$('cd').value.trim().toUpperCase();if(!code){A.err='招待コードを入力してください';A.info='';renderSetup();return}A.err='';A.info='';
+    try{await DB.setUser(A.u.uid,{clubId:code});const c=await DB.clubGet(code);
+      if(!c){await DB.clearUser(A.u.uid);A.err='招待コードが見つかりません';renderSetup();return}
+      const ex=await DB.getMember(code,A.u.uid);
+      if(!ex)await DB.set(code,'members',A.u.uid,{name:n,role:'member',t:Date.now()});
+      enterClub(code)}catch(e){try{await DB.clearUser(A.u.uid)}catch(_){}A.err=emsg(e.code||e.message);renderSetup()}};
+  $('lo').onclick=()=>DB.signOut();
+}
+
+/* ====== メイン ====== */
+const seenKey=()=>'bk_seen_'+A.cid+'_'+A.u.uid;
+function loadSeen(){try{const v=localStorage.getItem(seenKey());if(v==null){A.seenN=Date.now();localStorage.setItem(seenKey(),String(A.seenN))}else A.seenN=+v}catch(e){A.seenN=Date.now()}}
+async function enterClub(cid){
+  unsubAll();A.cid=cid;A.club=null;A.mem={};A.memLoaded=false;A.reports=[];A.reasons={};A.tasks=[];A.events=[];loadSeen();
+  try{
+    const me=await DB.getMember(cid,A.u.uid);
+    if(!me){A.stage='setup';A.info='この部のメンバーではありません（管理者に外された可能性があります）。招待コードで参加し直してください。';render();return}
+  }catch(e){A.stage='boot';A.err=emsg(e.code||e.message);render();return}
+  const er=e=>{A.err=emsg(e.code||e.message);const b=$('banner');if(b)b.innerHTML=`<div class="warn">${esc(A.err)}</div>`};
+  A.subs.push(DB.clubListen(cid,c=>{A.club=c;drawTop()},er));
+  A.subs.push(DB.listen(cid,'members',{},rows=>{A.mem={};rows.forEach(r=>A.mem[r.id]=r);A.memLoaded=true;subReasons(er);drawAll()},er));
+  subReports(er);
+  A.subs.push(DB.listen(cid,'tasks',{},r=>{A.tasks=r;drawP2()},er));
+  subEvents(er);
+  A.stage='main';render();
+}
+function subReports(er){
+  const key=A.period==='all'?'all':'fy';
+  if(A.rsub&&A.rsubKey===key)return;
+  if(A.rsub)A.rsub();A.rsubKey=key;
+  A.rsub=DB.listen(A.cid,'reports',key==='all'?{}:{where:[['date','>=',fyStart()]]},r=>{A.reports=r;drawAll()},er||(e=>{A.err=emsg(e.code||e.message)}));
+}
+function subReasons(er){
+  if(!A.u||!A.mem[A.u.uid])return;
+  const key=isAdmin()?'admin':'self';
+  if(A.psub&&A.psubKey===key)return;
+  if(A.psub)A.psub();A.psubKey=key;
+  A.psub=DB.listen(A.cid,'reasons',key==='admin'?{}:{where:[['uid','==',A.u.uid]]},r=>{A.reasons={};r.forEach(x=>A.reasons[x.id]=x.reason);drawP1()},er);
+}
+function subEvents(er){
+  if(A.esub)A.esub();
+  const {y,m}=A.cm,from=y+'-'+pad(m+1)+'-01',to=y+'-'+pad(m+1)+'-31';
+  A.esub=DB.listen(A.cid,'events',{where:[['date','>=',from],['date','<=',to]]},r=>{A.events=r;drawP3()},er||(()=>{}));
+}
+function renderShell(){
+  $('app').innerHTML=`<div id="shell"><div id="top"><b id="cn"></b><button class="sm" id="sb">≡ 設定</button></div><div id="banner" style="padding:0 14px"></div>
+  <div id="pages"><section class="pg" id="p1"></section><section class="pg" id="p2"></section><section class="pg" id="p3"></section></div>
+  <div id="dots">${['ランキング','仕事','カレンダー'].map((l,i)=>`<button data-i="${i}"><b>${'●'.repeat(1)}</b>${l}</button>`).join('')}</div></div>`;
+  const pg=$('pages'),dots=[...document.querySelectorAll('#dots button')];
+  const mark=()=>{const i=Math.round(pg.scrollLeft/pg.clientWidth);dots.forEach((b,k)=>b.classList.toggle('on',k===i))};
+  pg.onscroll=mark;mark();dots.forEach(b=>b.onclick=()=>pg.scrollTo({left:+b.dataset.i*pg.clientWidth,behavior:'smooth'}));
+  $('sb').onclick=openSettings;
+  initP3();drawAll();
+}
+function drawTop(){const e=$('cn');if(e)e.textContent=(A.club&&A.club.name)||'部活連絡'}
+function drawAll(){if(A.stage!=='main')return;drawTop();drawP1();drawP2();drawP3()}
+
+/* ---- 1枚目：ランキングと連絡 ---- */
+function drawP1(){
+  const el=$('p1');if(!el)return;
+  const me=A.u.uid,ad=isAdmin();
+  const rs=A.reports.map(r=>({...r,st:status(r)}));
+  // お知らせ
+  const ns=[];
+  rs.forEach(r=>{
+    if(r.st==='approved'){const t=aptime(r);if(t>A.seenN)ns.push({t,text:`${r.uid===me?'あなた':esc(name(r.uid))+'さん'}の${TL[r.type]}（${fmtD(r.date)}）が承認されました`})}
+    if(r.st==='rejected'&&r.uid===me&&r.rj.t>A.seenN)ns.push({t:r.rj.t,text:`あなたの${TL[r.type]}（${fmtD(r.date)}）は承認されませんでした`});
+  });
+  ns.sort((a,b)=>b.t-a.t);
+  let h='';
+  if(ns.length)h+=`<div class="nt"><b>🔔 お知らせ</b>${ns.slice(0,5).map(n=>`<div>${n.text}</div>`).join('')}${ns.length>5?`<div class="sub">ほか ${ns.length-5}件</div>`:''}<div style="margin-top:6px"><button class="sm" id="seen">既読にする</button></div></div>`;
+  // 管理者：承認待ち
+  if(ad){
+    const need=rs.filter(r=>r.st==='pending'&&!(r.ap&&r.ap[me])).sort((a,b)=>a.date.localeCompare(b.date));
+    if(need.length)h+=`<div class="card" style="border-color:var(--ac)"><b>承認待ち ${need.length}件</b><span class="sub">（あなたの承認が必要）</span>${need.map(r=>`<div class="li"><div><i class="dot" style="background:var(--ac)"></i><b>${esc(name(r.uid))}</b>　${fmtD(r.date)}　${repText(r)} ${tagHTML(r)}</div><div class="sub">理由：${esc(A.reasons[r.id]||'（なし）')}</div><div class="row" style="margin-top:6px"><button class="sm pri" data-ap="${r.id}">承認</button><button class="sm dg" data-rj="${r.id}">却下</button></div></div>`).join('')}</div>`;
+  }
+  // ランキング
+  const rows=counts(A.period);let rank=0,prev=null;
+  const show=A.showAll?rows:rows.slice(0,10);
+  h+=`<div class="card"><div class="row sp"><b>欠席ランキング</b></div><div class="chips">${[['month','今月'],['fy','今年度'],['all','全期間']].map(([k,l])=>`<button class="chip ${A.period===k?'on':''}" data-pd="${k}">${l}</button>`).join('')}</div>`;
+  h+=rows.length?show.map((r,i)=>{const key=r.a+'-'+(r.l+r.e);if(key!==prev){rank=i+1;prev=key}return `<div class="rk ${rank<=3&&r.a>0?'top':''}"><div class="n">${rank}</div><div class="nm">${esc(r.name)}${r.uid===me?' <span class="sub">（あなた）</span>':''}</div><div class="c">欠席 <b>${r.a}</b>　遅刻 ${r.l}　早退 ${r.e}</div></div>`}).join(''):'<div class="sub">メンバーがいません。</div>';
+  if(rows.length>10)h+=`<div style="margin-top:8px"><button class="sm" id="more">${A.showAll?'閉じる':`すべて表示（${rows.length}人）`}</button></div>`;
+  h+='</div>';
+  // 連絡ボタン
+  h+=`<div class="rep"><button class="b-a" data-new="absent">欠席</button><button class="b-l" data-new="late">遅刻</button><button class="b-e" data-new="early">早退</button></div><div class="sub" style="text-align:center;margin-top:-4px">連絡するときは上のボタンを押します</div>`;
+  // 直近の連絡
+  const up=rs.filter(r=>r.date>=today()&&r.st!=='rejected').sort((a,b)=>a.date.localeCompare(b.date)||(a.time||'').localeCompare(b.time||''));
+  h+=`<div class="card"><b>これからの連絡</b>${up.length?up.slice(0,30).map(r=>`<div class="li"><div><i class="dot" style="background:var(--ac)"></i><b>${esc(name(r.uid))}</b>　${fmtD(r.date)}　${repText(r)} ${tagHTML(r)}</div>${ad?`<div class="sub">理由：${esc(A.reasons[r.id]||'（なし）')}</div>`:r.uid===me&&A.reasons[r.id]?`<div class="sub">理由：${esc(A.reasons[r.id])}</div>`:''}${r.uid===me&&!(r.ap&&Object.keys(r.ap).length)?`<div style="margin-top:4px"><button class="sm dg" data-cx="${r.id}">取り消す</button></div>`:''}</div>`).join(''):'<div class="sub" style="margin-top:6px">これからの連絡はありません。</div>'}</div>`;
+  el.innerHTML=h;
+  el.querySelectorAll('[data-pd]').forEach(b=>b.onclick=()=>{A.period=b.dataset.pd;A.showAll=false;subReports();drawP1();drawP2()});
+  if($('more'))$('more').onclick=()=>{A.showAll=!A.showAll;drawP1()};
+  if($('seen'))$('seen').onclick=()=>{A.seenN=Math.max(Date.now(),...ns.map(n=>n.t));try{localStorage.setItem(seenKey(),String(A.seenN))}catch(e){}drawP1()};
+  el.querySelectorAll('[data-new]').forEach(b=>b.onclick=()=>openForm(b.dataset.new));
+  el.querySelectorAll('[data-ap]').forEach(b=>b.onclick=()=>DB.set(A.cid,'reports',b.dataset.ap,{ap:{[me]:Date.now()}}).catch(fail));
+  el.querySelectorAll('[data-rj]').forEach(b=>b.onclick=()=>{if(confirm('この連絡を却下しますか？'))DB.set(A.cid,'reports',b.dataset.rj,{rj:{uid:me,t:Date.now()}}).catch(fail)});
+  el.querySelectorAll('[data-cx]').forEach(b=>b.onclick=()=>{if(confirm('この連絡を取り消しますか？')){DB.del(A.cid,'reports',b.dataset.cx).catch(fail);DB.del(A.cid,'reasons',b.dataset.cx).catch(()=>{})}});
+}
+const fail=e=>{alert(emsg(e.code||e.message))};
+function overlay(html){
+  const o=document.createElement('div');o.className='ov';o.innerHTML=`<div class="sheet">${html}</div>`;
+  o.onclick=e=>{if(e.target===o)o.remove()};document.body.appendChild(o);return o;
+}
+function openForm(type){
+  const o=overlay(`<h1>連絡する</h1><div class="seg" id="sg">${Object.entries(TL).map(([k,l])=>`<button data-t="${k}" class="${k===type?'on':''}">${l}</button>`).join('')}</div>
+  <label class="f">日付</label><input type="date" id="fd" value="${today()}">
+  <div id="tw"><label class="f" id="tl"></label><input type="time" id="ft"></div>
+  <label class="f">理由（管理者だけに見えます）</label><textarea id="fr" rows="3" maxlength="200"></textarea>
+  <div id="fe"></div><div class="row" style="margin-top:12px"><button class="pri" id="fs">送信</button><button id="fc">閉じる</button></div>`);
+  let t=type;
+  const upd=()=>{o.querySelectorAll('#sg button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));$('tw').style.display=t==='absent'?'none':'block';$('tl').textContent=t==='late'?'到着予定の時刻':'早退する時刻'};
+  o.querySelectorAll('#sg button').forEach(b=>b.onclick=()=>{t=b.dataset.t;upd()});upd();
+  o.querySelector('#fc').onclick=()=>o.remove();
+  o.querySelector('#fs').onclick=async()=>{
+    const date=o.querySelector('#fd').value,time=o.querySelector('#ft').value,reason=o.querySelector('#fr').value.trim(),er=o.querySelector('#fe');
+    if(!date){er.innerHTML='<div class="warn">日付を入れてください</div>';return}
+    if(t!=='absent'&&!time){er.innerHTML='<div class="warn">時刻を入れてください</div>';return}
+    if(!reason){er.innerHTML='<div class="warn">理由を入れてください</div>';return}
+    const id=uid8(),now=Date.now(),ap=isAdmin()?{[A.u.uid]:now}:{};
+    try{
+      await DB.set(A.cid,'reasons',id,{uid:A.u.uid,reason});
+      await DB.set(A.cid,'reports',id,{uid:A.u.uid,type:t,date,time:t==='absent'?'':time,t:now,ap});
+      o.remove();
+    }catch(e){er.innerHTML=`<div class="warn">${esc(emsg(e.code||e.message))}</div>`}
+  };
+}
+
+/* ---- 2枚目：仕事 ---- */
+function fyCounts(){const keep=A.period;return counts('fy')}
+function drawP2(){
+  const el=$('p2');if(!el)return;
+  const ad=isAdmin(),me=A.u.uid,rows=counts('fy');
+  let h=`<div class="card"><b>欠席が多い順（今年度）</b><div class="sub">仕事を割り当てるときの目安です</div>${rows.slice(0,5).map((r,i)=>`<div class="rk"><div class="n">${i+1}</div><div class="nm">${esc(r.name)}</div><div class="c">欠席 <b>${r.a}</b>　遅刻 ${r.l}　早退 ${r.e}</div></div>`).join('')}</div>`;
+  if(ad)h+=`<div class="card"><b>仕事を追加</b><label class="f">仕事の内容</label><input id="tt" maxlength="40" placeholder="例：コート整備"><label class="f">担当者</label><select id="ta">${rows.map(r=>`<option value="${r.uid}">${esc(r.name)}（欠席${r.a}）</option>`).join('')}</select><div style="margin-top:10px"><button class="pri" id="tadd">追加</button></div></div>`;
+  const ts=A.tasks.slice().sort((a,b)=>(a.done?1:0)-(b.done?1:0)||(b.t||0)-(a.t||0));
+  h+=`<div class="card"><b>仕事一覧</b>${ts.length?ts.map(t=>`<div class="li row sp"><div style="${t.done?'opacity:.5;text-decoration:line-through':''}"><b>${esc(t.title)}</b><div class="sub"><i class="dot" style="background:var(--ac)"></i>${esc(name(t.assignee))}</div></div><div class="row">${ad||t.assignee===me?`<button class="sm" data-dn="${t.id}">${t.done?'未完了に戻す':'完了'}</button>`:''}${ad?`<button class="sm dg" data-tx="${t.id}">削除</button>`:''}</div></div>`).join(''):'<div class="sub" style="margin-top:6px">仕事はまだありません。</div>'}</div>`;
+  const ti=$('tt')?$('tt').value:'';
+  el.innerHTML=h;if($('tt'))$('tt').value=ti;
+  if($('tadd'))$('tadd').onclick=()=>{const v=$('tt').value.trim();if(!v)return;DB.set(A.cid,'tasks',uid8(),{title:v,assignee:$('ta').value,done:false,t:Date.now()}).then(()=>{$('tt').value=''}).catch(fail)};
+  el.querySelectorAll('[data-dn]').forEach(b=>b.onclick=()=>{const t=A.tasks.find(x=>x.id===b.dataset.dn);DB.set(A.cid,'tasks',t.id,{done:!t.done}).catch(fail)});
+  el.querySelectorAll('[data-tx]').forEach(b=>b.onclick=()=>{if(confirm('この仕事を削除しますか？'))DB.del(A.cid,'tasks',b.dataset.tx).catch(fail)});
+}
+
+/* ---- 3枚目：カレンダー ---- */
+function initP3(){
+  $('p3').innerHTML=`<div class="row sp" style="margin-top:6px"><button class="sm" id="cp">‹</button><b id="ct"></b><button class="sm" id="cn2">›</button></div><div class="card"><div class="cal" id="cgrid"></div></div><div class="card"><b id="cdt"></b><div id="clist"></div><div id="cform"></div></div>`;
+  $('cp').onclick=()=>{A.cm.m--;if(A.cm.m<0){A.cm.m=11;A.cm.y--}subEvents();drawP3()};
+  $('cn2').onclick=()=>{A.cm.m++;if(A.cm.m>11){A.cm.m=0;A.cm.y++}subEvents();drawP3()};
+  if(isAdmin())initForm();
+}
+function initForm(){
+  const f=$('cform');if(!f||f.dataset.ok)return;f.dataset.ok=1;
+  f.innerHTML=`<div style="margin-top:12px;border-top:1px solid var(--bd);padding-top:10px"><div class="sub">予定を追加（管理者）</div><input id="et" maxlength="40" placeholder="例：地区大会" style="margin-top:6px"><div class="row" style="margin-top:8px"><input type="time" id="etm"><span class="sub">時刻（任意）</span><button class="pri" id="ea" style="margin-left:auto">追加</button></div></div>`;
+  $('ea').onclick=()=>{const t=$('et').value.trim();if(!t)return;DB.set(A.cid,'events',uid8(),{date:A.csel,time:$('etm').value||'',title:t,t:Date.now()}).then(()=>{$('et').value='';$('etm').value=''}).catch(fail)};
+}
+function drawP3(){
+  const g=$('cgrid');if(!g)return;
+  if(isAdmin())initForm();
+  const {y,m}=A.cm;$('ct').textContent=`${y}年${m+1}月`;
+  const first=new Date(y,m,1).getDay(),n=new Date(y,m+1,0).getDate(),td=today();
+  const rep=new Set(A.reports.filter(r=>status(r)!=='rejected').map(r=>r.date));
+  let h=[...WD].map(w=>`<div class="h">${w}</div>`).join('')+'<div></div>'.repeat(first);
+  for(let d=1;d<=n;d++){const k=y+'-'+pad(m+1)+'-'+pad(d),ev=A.events.some(e=>e.date===k);
+    h+=`<button data-d="${k}" class="${k===A.csel?'sel':''} ${k===td?'today':''}"><b style="font-weight:400">${d}</b><span class="dots">${ev?'<i></i>':''}${rep.has(k)?'<i class="r"></i>':''}</span></button>`}
+  g.innerHTML=h;
+  g.querySelectorAll('button').forEach(b=>b.onclick=()=>{A.csel=b.dataset.d;drawP3()});
+  $('cdt').textContent=`${fmtD(A.csel)} の予定`;
+  const ad=isAdmin();
+  const evs=A.events.filter(e=>e.date===A.csel).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99'));
+  const rs=A.reports.filter(r=>r.date===A.csel&&status(r)!=='rejected');
+  $('clist').innerHTML=(evs.map(e=>`<div class="li row sp"><div><i class="dot" style="background:var(--ac)"></i>${e.time?`<b>${esc(e.time)}</b>　`:''}${esc(e.title)}</div>${ad?`<button class="sm dg" data-x="${e.id}">削除</button>`:''}</div>`).join('')||'<div class="sub" style="margin-top:6px">予定はありません。</div>')
+    +(rs.length?`<div class="sub" style="margin-top:10px">この日の連絡</div>${rs.map(r=>`<div class="li"><i class="dot" style="background:#d96b5f"></i>${esc(name(r.uid))}　${repText(r)} ${tagHTML(r)}</div>`).join('')}`:'');
+  $('clist').querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{if(confirm('この予定を削除しますか？'))DB.del(A.cid,'events',b.dataset.x).catch(fail)});
+}
+
+/* ---- 設定 ---- */
+function openSettings(){
+  const ad=isAdmin(),me=A.mem[A.u.uid]||{name:''};
+  const o=overlay(`<h1>設定</h1>
+  <div class="card"><b>招待コード</b><div style="font-size:26px;letter-spacing:3px;font-weight:700;margin:6px 0;user-select:all">${esc(A.cid)}</div><div class="sub">このコードを知っている人は部に参加できます。部員以外には教えないでください。</div></div>
+  <div class="card"><b>メンバー（${mlist().length}人）</b>${mlist().map(m=>`<div class="li row sp"><div>${esc(m.name)}${m.uid===A.u.uid?'（あなた）':''}${m.role==='admin'?' <span class="tag t-o">管理者</span>':''}</div>${ad&&m.uid!==A.u.uid?`<div class="row"><button class="sm" data-role="${m.uid}">${m.role==='admin'?'管理者を外す':'管理者にする'}</button><button class="sm dg" data-rm="${m.uid}">外す</button></div>`:''}</div>`).join('')}${ad?'<div class="sub" style="margin-top:8px">承認は、管理者全員がそろって承認したときに有効になります。</div>':''}</div>
+  <div class="card"><b>あなたの名前</b><input id="sn" maxlength="12" value="${esc(me.name)}" style="margin-top:6px"><div style="margin-top:8px"><button class="pri" id="ss">保存</button></div></div>
+  <div class="card"><div class="sub" style="margin-bottom:8px">${esc(A.u.email)}</div><button id="lo">ログアウト</button></div><button id="cl">閉じる</button>`);
+  o.querySelector('#cl').onclick=()=>o.remove();
+  o.querySelector('#lo').onclick=()=>{o.remove();DB.signOut()};
+  o.querySelector('#ss').onclick=()=>{const n=o.querySelector('#sn').value.trim();if(n)DB.set(A.cid,'members',A.u.uid,{name:n}).then(()=>{o.querySelector('#ss').textContent='保存しました'}).catch(fail)};
+  o.querySelectorAll('[data-role]').forEach(b=>b.onclick=()=>{const m=A.mem[b.dataset.role];DB.set(A.cid,'members',m.id,{role:m.role==='admin'?'member':'admin'}).then(()=>{o.remove();openSettings()}).catch(fail)});
+  o.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{if(confirm(name(b.dataset.rm)+'さんを部から外しますか？'))DB.del(A.cid,'members',b.dataset.rm).then(()=>{o.remove();openSettings()}).catch(fail)});
+}
+
+/* ====== 起動 ====== */
+async function onUser(u){
+  if(!u){unsubAll();A.u=null;A.stage='login';A.err='';A.info='';render();return}
+  A.u=u;
+  try{const p=await DB.getUser(u.uid);if(p&&p.clubId)enterClub(p.clubId);else{A.stage='setup';A.err='';A.info='';render()}}
+  catch(e){A.stage='boot';A.err=emsg(e.code||e.message);render()}
+}
+async function boot(){
+  render();
+  try{DB=window.__DB||await makeFirebase()}catch(e){A.err='接続できませんでした。通信状況を確認して開き直してください。';render();console.error(e);return}
+  DB.onAuth(onUser);
+}
+window.__A=A;boot();
+if('serviceWorker' in navigator&&!window.__DB)navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script>
+</body>
+</html>
