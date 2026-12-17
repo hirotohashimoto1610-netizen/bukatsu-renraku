@@ -160,6 +160,9 @@ const isAdmin=()=>(A.mem[A.u.uid]||{}).role==='admin';
 const mlist=()=>Object.entries(A.mem).map(([uid,m])=>({uid,...m})).sort((a,b)=>(a.role==='admin'?0:1)-(b.role==='admin'?0:1)||(a.t||0)-(b.t||0));
 const admins=()=>mlist().filter(m=>m.role==='admin');
 const name=uid=>(A.mem[uid]||{}).name||'（退部）';
+const FY=()=>{const d=new Date();return d.getMonth()>=3?d.getFullYear():d.getFullYear()-1};
+const eg=m=>m&&m.g?m.g+Math.max(0,FY()-(m.gy||FY())):0;
+const gl=g=>g?(g>6?'卒業':g+'年'):'';
 const gradeOpts=v=>'<option value="">学年を選ぶ</option>'+[1,2,3,4,5,6].map(g=>`<option value="${g}" ${+v===g?'selected':''}>${g}年生</option>`).join('');
 function status(r){
   if(r.rj)return 'rejected';
@@ -174,7 +177,7 @@ const inPer=(d,p)=>p==='all'||(p==='month'?d.slice(0,7)===today().slice(0,7):d>=
 const excl=(uid,d)=>{const m=A.mem[uid],x=m&&m.ex;return !!(x&&(!x.from||d>=x.from)&&(!x.to||d<=x.to))};
 const exOn=m=>{const x=m&&m.ex;return !!(x&&(!x.from||today()>=x.from)&&(!x.to||today()<=x.to))};
 function counts(pred){
-  const c={};mlist().forEach(m=>c[m.uid]={uid:m.uid,name:m.name,g:m.g,a:0,l:0,e:0,ex:exOn(m)});
+  const c={};mlist().forEach(m=>c[m.uid]={uid:m.uid,name:m.name,g:eg(m),a:0,l:0,e:0,ex:exOn(m)});
   A.reports.forEach(r=>{if(!c[r.uid]||status(r)!=='approved'||!pred(r.date)||excl(r.uid,r.date))return;c[r.uid][{absent:'a',late:'l',early:'e'}[r.type]]++});
   return Object.values(c).sort((x,y)=>(x.ex?1:0)-(y.ex?1:0)||y.a-x.a||(y.l+y.e)-(x.l+x.e)||x.name.localeCompare(y.name,'ja'));
 }
@@ -214,12 +217,12 @@ function renderSetup(){
   $('dn').value=n0;
   const dn=()=>{const v=$('dn').value.trim();if(!v){A.err='名前を入力してください';A.info='';renderSetup();return null}if(!$('dg').value){A.err='学年を選んでください';A.info='';renderSetup();return null}return v};const gv=()=>+$('dg').value;
   $('mk').onclick=async()=>{const n=dn();if(!n)return;const code=genCode();A.err='';A.info='';
-    try{await DB.setUser(A.u.uid,{clubId:code});await DB.clubCreate(code,{name:$('fn').value.trim()||'部活',owner:A.u.uid,created:Date.now()});await DB.set(code,'members',A.u.uid,{name:n,role:'admin',g:gv(),t:Date.now()});enterClub(code)}catch(e){A.err=emsg(e.code||e.message);renderSetup()}};
+    try{await DB.setUser(A.u.uid,{clubId:code});await DB.clubCreate(code,{name:$('fn').value.trim()||'部活',owner:A.u.uid,created:Date.now()});await DB.set(code,'members',A.u.uid,{name:n,role:'admin',g:gv(),gy:FY(),t:Date.now()});enterClub(code)}catch(e){A.err=emsg(e.code||e.message);renderSetup()}};
   $('jn').onclick=async()=>{const n=dn();if(!n)return;const code=$('cd').value.trim().toUpperCase();if(!code){A.err='招待コードを入力してください';A.info='';renderSetup();return}A.err='';A.info='';
     try{await DB.setUser(A.u.uid,{clubId:code});const c=await DB.clubGet(code);
       if(!c){await DB.clearUser(A.u.uid);A.err='招待コードが見つかりません';renderSetup();return}
       const ex=await DB.getMember(code,A.u.uid);
-      if(!ex)await DB.set(code,'members',A.u.uid,{name:n,role:'member',g:gv(),t:Date.now()});
+      if(!ex)await DB.set(code,'members',A.u.uid,{name:n,role:'member',g:gv(),gy:FY(),t:Date.now()});
       enterClub(code)}catch(e){try{await DB.clearUser(A.u.uid)}catch(_){}A.err=emsg(e.code||e.message);renderSetup()}};
   $('lo').onclick=()=>DB.signOut();
 }
@@ -312,10 +315,10 @@ function openNV(){
 }
 /* 学年が未設定の部員に聞く */
 function askGrade(){
-  const m=A.u&&A.mem[A.u.uid];if(!A.memLoaded||!m||m.g||A.gAsked||A.stage!=='main')return;
+  const m=A.u&&A.mem[A.u.uid];if(m&&m.g&&!m.gy&&A.stage==='main'){DB.set(A.cid,'members',A.u.uid,{gy:FY()}).catch(()=>{})}if(!A.memLoaded||!m||m.g||A.gAsked||A.stage!=='main')return;
   A.gAsked=true;
   const o=overlay(`<h1>学年を教えてください</h1><div class="sub">連絡を送るときに、同じ学年の参加人数を表示するために使います。</div><label class="f">学年</label><select id="gg">${gradeOpts('')}</select><div id="ge"></div><div style="margin-top:12px"><button class="pri" id="gs">保存</button></div>`);
-  o.querySelector('#gs').onclick=()=>{const v=+o.querySelector('#gg').value;if(!v){o.querySelector('#ge').innerHTML='<div class="warn">学年を選んでください</div>';return}DB.set(A.cid,'members',A.u.uid,{g:v}).then(()=>o.remove()).catch(fail)};
+  o.querySelector('#gs').onclick=()=>{const v=+o.querySelector('#gg').value;if(!v){o.querySelector('#ge').innerHTML='<div class="warn">学年を選んでください</div>';return}DB.set(A.cid,'members',A.u.uid,{g:v,gy:FY()}).then(()=>o.remove()).catch(fail)};
 }
 
 /* ---- 1枚目：ランキングと連絡 ---- */
@@ -335,7 +338,7 @@ function drawP1(){
   const rows=counts(d=>inPer(d,A.period));let rank=0,prev=null;
   const show=A.showAll?rows:rows.slice(0,10);
   h+=`<div class="card"><div class="row sp"><b>欠席ランキング</b></div><div class="chips">${[['month','今月'],['fy','今年度'],['all','全期間']].map(([k,l])=>`<button class="chip ${A.period===k?'on':''}" data-pd="${k}">${l}</button>`).join('')}</div>`;
-  h+=rows.length?show.map((r,i)=>{if(r.ex)return `<div class="rk"><div class="n">－</div><div class="nm">${esc(r.name)}<span class="tag t-p">除外中</span></div><div class="c">欠席 ${r.a}　遅刻 ${r.l}　早退 ${r.e}</div></div>`;const key=r.a+'-'+(r.l+r.e);if(key!==prev){rank=i+1;prev=key}return `<div class="rk ${rank<=3&&r.a>0?'top':''}"><div class="n">${rank}</div><div class="nm">${esc(r.name)}${r.g?` <span class="sub">${r.g}年</span>`:''}${r.uid===me?' <span class="sub">（あなた）</span>':''}</div><div class="c">欠席 <b>${r.a}</b>　遅刻 ${r.l}　早退 ${r.e}</div></div>`}).join(''):'<div class="sub">メンバーがいません。</div>';
+  h+=rows.length?show.map((r,i)=>{if(r.ex)return `<div class="rk"><div class="n">－</div><div class="nm">${esc(r.name)}<span class="tag t-p">除外中</span></div><div class="c">欠席 ${r.a}　遅刻 ${r.l}　早退 ${r.e}</div></div>`;const key=r.a+'-'+(r.l+r.e);if(key!==prev){rank=i+1;prev=key}return `<div class="rk ${rank<=3&&r.a>0?'top':''}"><div class="n">${rank}</div><div class="nm">${esc(r.name)}${r.g?` <span class="sub">${gl(r.g)}</span>`:''}${r.uid===me?' <span class="sub">（あなた）</span>':''}</div><div class="c">欠席 <b>${r.a}</b>　遅刻 ${r.l}　早退 ${r.e}</div></div>`}).join(''):'<div class="sub">メンバーがいません。</div>';
   if(rows.length>10)h+=`<div style="margin-top:8px"><button class="sm" id="more">${A.showAll?'閉じる':`すべて表示（${rows.length}人）`}</button></div>`;
   h+='</div>';
   // 皆勤・継続
@@ -345,8 +348,8 @@ function drawP1(){
   A.reports.forEach(r=>{if(status(r)==='approved'&&r.type==='absent'&&r.date<=td0&&!excl(r.uid,r.date)&&(!last[r.uid]||r.date>last[r.uid]))last[r.uid]=r.date});
   const pdays=[...new Set(A.prac.map(e=>e.date))].filter(d=>d<=td0);
   const base=A.rsubKey==='fy'?fyStart():'0000-00-00';
-  const strk=mlist().filter(m=>!exOn(m)).map(m=>{const j=ymd(new Date(m.t||Date.now()));const from=last[m.uid]||(j>base?j:base);const n=pdays.filter(d=>last[m.uid]?d>from:d>=from).length;return {name:m.name,g:m.g,d:n,u:m.uid}}).sort((a,b)=>b.d-a.d).slice(0,3);
-  h+=`<div class="card"><b>🏅 皆勤（${pl}・欠席0）</b>${perfect.length?`<div style="margin-top:6px">${perfect.map(r=>`<span class="tag t-o" style="margin:2px 4px 2px 0;font-size:14px;padding:2px 10px">${esc(r.name)}</span>`).join('')}</div>`:'<div class="sub" style="margin-top:6px">該当者なし</div>'}<div style="margin-top:12px"><b>🔥 欠席なしで続いている練習日数</b></div>${pdays.length?strk.map((x,i)=>`<div class="rk"><div class="n">${i+1}</div><div class="nm">${esc(x.name)}${x.g?` <span class="sub">${x.g}年</span>`:''}</div><div class="c"><b>${x.d}</b> 回</div></div>`).join(''):'<div class="sub" style="margin-top:6px">カレンダーで練習日を登録すると表示されます。</div>'}<div class="sub" style="margin-top:4px">カレンダーに登録した練習日のうち、承認済みの欠席がない回数です（遅刻・早退は続けて数えます。除外中の人は対象外）。</div></div>`;
+  const strk=mlist().filter(m=>!exOn(m)).map(m=>{const j=ymd(new Date(m.t||Date.now()));const from=last[m.uid]||(j>base?j:base);const n=pdays.filter(d=>last[m.uid]?d>from:d>=from).length;return {name:m.name,g:eg(m),d:n,u:m.uid}}).sort((a,b)=>b.d-a.d).slice(0,3);
+  h+=`<div class="card"><b>🏅 皆勤（${pl}・欠席0）</b>${perfect.length?`<div style="margin-top:6px">${perfect.map(r=>`<span class="tag t-o" style="margin:2px 4px 2px 0;font-size:14px;padding:2px 10px">${esc(r.name)}</span>`).join('')}</div>`:'<div class="sub" style="margin-top:6px">該当者なし</div>'}<div style="margin-top:12px"><b>🔥 欠席なしで続いている練習日数</b></div>${pdays.length?strk.map((x,i)=>`<div class="rk"><div class="n">${i+1}</div><div class="nm">${esc(x.name)}${x.g?` <span class="sub">${gl(x.g)}</span>`:''}</div><div class="c"><b>${x.d}</b> 回</div></div>`).join(''):'<div class="sub" style="margin-top:6px">カレンダーで練習日を登録すると表示されます。</div>'}<div class="sub" style="margin-top:4px">カレンダーに登録した練習日のうち、承認済みの欠席がない回数です（遅刻・早退は続けて数えます。除外中の人は対象外）。</div></div>`;
   // 連絡ボタン
   h+=`<div class="rep"><button class="b-a" data-new="absent">欠席</button><button class="b-l" data-new="late">遅刻</button><button class="b-e" data-new="early">早退</button></div><div class="sub" style="text-align:center;margin-top:-4px">連絡するときは上のボタンを押します</div>`;
   // 直近の連絡
@@ -366,9 +369,9 @@ function overlay(html){
   o.onclick=e=>{if(e.target===o)o.remove()};document.body.appendChild(o);return o;
 }
 function sameGrade(date){
-  const g=(A.mem[A.u.uid]||{}).g;if(!g)return null;
+  const g=eg(A.mem[A.u.uid]);if(!g||g>6)return null;
   const out=new Set(A.reports.filter(r=>r.date===date&&r.type==='absent'&&status(r)!=='rejected').map(r=>r.uid));
-  return {g,n:mlist().filter(m=>m.g==g&&m.uid!==A.u.uid&&!out.has(m.uid)).length};
+  return {g,n:mlist().filter(m=>eg(m)===g&&m.uid!==A.u.uid&&!out.has(m.uid)).length};
 }
 const rush=d=>{const t=new Date();t.setDate(t.getDate()+1);return d===today()||d===ymd(t)};
 function confirmSend(sg,t,date){
@@ -472,12 +475,12 @@ function openSettings(){
   const ad=isAdmin(),me=A.mem[A.u.uid]||{name:''};
   const o=overlay(`<h1>設定</h1>
   <div class="card"><b>招待コード</b><div style="font-size:26px;letter-spacing:3px;font-weight:700;margin:6px 0;user-select:all">${esc(A.cid)}</div><div class="sub">このコードを知っている人は部に参加できます。部員以外には教えないでください。</div></div>
-  <div class="card"><b>メンバー（${mlist().length}人）</b>${mlist().map(m=>`<div class="li row sp"><div>${esc(m.name)}${m.uid===A.u.uid?'（あなた）':''}${m.g?` <span class="sub">${m.g}年</span>`:''}${m.role==='admin'?' <span class="tag t-o">管理者</span>':''}${m.ex?`<span class="tag t-p">${exOn(m)?'除外中':'除外設定あり'}</span>`:''}</div>${ad?`<div class="row"><button class="sm" data-ex="${m.uid}">ランキング除外</button>${m.uid!==A.u.uid?`<button class="sm" data-role="${m.uid}">${m.role==='admin'?'管理者を外す':'管理者にする'}</button><button class="sm dg" data-rm="${m.uid}">外す</button>`:''}</div>`:''}</div>`).join('')}${ad?'<div class="sub" style="margin-top:8px">承認は、管理者全員がそろって承認したときに有効になります。</div>':''}</div>
-  <div class="card"><b>あなたの名前・学年</b><input id="sn" maxlength="12" value="${esc(me.name)}" style="margin-top:6px"><select id="sg2" style="margin-top:8px">${gradeOpts(me.g)}</select><div style="margin-top:8px"><button class="pri" id="ss">保存</button></div></div>
+  <div class="card"><b>メンバー（${mlist().length}人）</b>${mlist().map(m=>`<div class="li row sp"><div>${esc(m.name)}${m.uid===A.u.uid?'（あなた）':''}${m.g?` <span class="sub">${gl(eg(m))}</span>`:''}${m.role==='admin'?' <span class="tag t-o">管理者</span>':''}${m.ex?`<span class="tag t-p">${exOn(m)?'除外中':'除外設定あり'}</span>`:''}</div>${ad?`<div class="row"><button class="sm" data-ex="${m.uid}">ランキング除外</button>${m.uid!==A.u.uid?`<button class="sm" data-role="${m.uid}">${m.role==='admin'?'管理者を外す':'管理者にする'}</button><button class="sm dg" data-rm="${m.uid}">外す</button>`:''}</div>`:''}</div>`).join('')}${ad?'<div class="sub" style="margin-top:8px">承認は、管理者全員がそろって承認したときに有効になります。</div>':''}</div>
+  <div class="card"><b>あなたの名前・学年</b><input id="sn" maxlength="12" value="${esc(me.name)}" style="margin-top:6px"><select id="sg2" style="margin-top:8px">${gradeOpts(eg(me))}</select><div style="margin-top:8px"><button class="pri" id="ss">保存</button></div></div>
   <div class="card"><div class="sub" style="margin-bottom:8px">${esc(A.u.email)}</div><button id="lo">ログアウト</button></div><button id="cl">閉じる</button>`);
   o.querySelector('#cl').onclick=()=>o.remove();
   o.querySelector('#lo').onclick=()=>{o.remove();DB.signOut()};
-  o.querySelector('#ss').onclick=()=>{const n=o.querySelector('#sn').value.trim(),g=+o.querySelector('#sg2').value;if(n)DB.set(A.cid,'members',A.u.uid,g?{name:n,g}:{name:n}).then(()=>{o.querySelector('#ss').textContent='保存しました'}).catch(fail)};
+  o.querySelector('#ss').onclick=()=>{const n=o.querySelector('#sn').value.trim(),g=+o.querySelector('#sg2').value;if(n)DB.set(A.cid,'members',A.u.uid,g?{name:n,g,gy:FY()}:{name:n}).then(()=>{o.querySelector('#ss').textContent='保存しました'}).catch(fail)};
   o.querySelectorAll('[data-ex]').forEach(b=>b.onclick=()=>{o.remove();openEx(b.dataset.ex)});
   o.querySelectorAll('[data-role]').forEach(b=>b.onclick=()=>{const m=A.mem[b.dataset.role];DB.set(A.cid,'members',m.id,{role:m.role==='admin'?'member':'admin'}).then(()=>{o.remove();openSettings()}).catch(fail)});
   o.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{if(confirm(name(b.dataset.rm)+'さんを部から外しますか？'))DB.del(A.cid,'members',b.dataset.rm).then(()=>{o.remove();openSettings()}).catch(fail)});
