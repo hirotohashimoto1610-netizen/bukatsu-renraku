@@ -79,6 +79,7 @@ label.f{font-size:13px;color:var(--sub);display:block;margin:10px 0 2px}
 .cal button.pr{background:var(--acbg)}
 .cal button.sel{background:var(--acbg);border-color:var(--ac)}
 .cal button.today b{color:var(--ac);text-decoration:underline}
+.cal .xbs{display:flex;gap:1px;height:5px;margin-top:1px}.cal .xbs u{flex:1;height:4px;border-radius:2px}
 .cal .dots{display:block;height:8px;line-height:8px}
 .cal .dots i{display:inline-block;width:6px;height:6px;border-radius:50%;margin:0 1px;background:var(--ac)}
 .cal .dots i.r{background:#d96b5f}
@@ -123,7 +124,7 @@ const perIdx=p=>p.y*6+p.o;
 const perMove=(p,k)=>{let y=p.y,o=p.o+k;if(o<0){o=5;y--}if(o>5){o=0;y++}return {y,o}};
 const emsg=c=>({'auth/invalid-credential':'メールアドレスまたはパスワードが違います','auth/wrong-password':'メールアドレスまたはパスワードが違います','auth/user-not-found':'メールアドレスまたはパスワードが違います','auth/email-already-in-use':'このメールアドレスは登録済みです。「ログイン」を押してください','auth/weak-password':'パスワードは6文字以上にしてください','auth/invalid-email':'メールアドレスの形式が正しくありません','auth/missing-password':'パスワードを入力してください','auth/operation-not-allowed':'Firebaseでメール/パスワードのログインが有効になっていません','auth/network-request-failed':'通信に失敗しました','auth/too-many-requests':'試行回数が多すぎます。しばらく待ってください','permission-denied':'権限がありません（Firestoreのルールを確認してください）'}[c]||'エラー: '+c);
 let DB=null;
-const A={stage:'boot',u:null,cid:null,club:null,mem:{},memLoaded:false,reports:[],reasons:{},tasks:[],events:[],period:'fy',showAll:false,cm:null,csel:today(),seenN:0,evN:[],prac:[],nv:false,nvPrev:0,gAsked:false,subs:[],rsub:null,rsubKey:'',psub:null,err:'',info:''};
+const A={stage:'boot',u:null,cid:null,club:null,mem:{},memLoaded:false,reports:[],reasons:{},tasks:[],events:[],period:'fy',showAll:false,cm:null,csel:today(),seenN:0,evN:[],prac:[],exams:[],nv:false,nvPrev:0,gAsked:false,subs:[],rsub:null,rsubKey:'',psub:null,err:'',info:''};
 {const d=new Date();A.cm={y:d.getFullYear(),m:d.getMonth()}}
 A.tp=perNow();A.pend=null;
 
@@ -162,8 +163,12 @@ const admins=()=>mlist().filter(m=>m.role==='admin');
 const name=uid=>(A.mem[uid]||{}).name||'（退部）';
 const FY=()=>{const d=new Date();return d.getMonth()>=3?d.getFullYear():d.getFullYear()-1};
 const eg=m=>m&&m.g?m.g+Math.max(0,FY()-(m.gy||FY())):0;
-const gl=g=>g?(g>6?'卒業':g+'年'):'';
-const gradeOpts=v=>'<option value="">学年を選ぶ</option>'+[1,2,3,4,5,6].map(g=>`<option value="${g}" ${+v===g?'selected':''}>${g}年生</option>`).join('');
+const gl=g=>g?(g>6?'卒業':'M'+g):'';
+const GC={2:'#4e9bd4',3:'#e0a030',4:'#9b6bd6',5:'#e0699a'};
+const addD=(k,n)=>{const d=new Date(k+'T00:00:00');d.setDate(d.getDate()+n);return ymd(d)};
+const breaks=()=>A.exams.map(e=>({id:e.id,g:e.xg,exam:e.date,from:addD(e.date,-7*(e.xl||1)),to:addD(e.date,-1),wk:e.xl||1}));
+const inBreak=(g,d)=>!!g&&breaks().some(b=>b.g===g&&d>=b.from&&d<=b.to);
+const gradeOpts=v=>'<option value="">学年を選ぶ</option>'+[1,2,3,4,5,6].map(g=>`<option value="${g}" ${+v===g?'selected':''}>M${g}</option>`).join('');
 function status(r){
   if(r.rj)return 'rejected';
   const ad=admins();if(!ad.length)return 'pending';
@@ -171,14 +176,14 @@ function status(r){
 }
 const aptime=r=>Math.max(0,...Object.values(r.ap||{}).map(Number));
 const apCount=r=>admins().filter(a=>r.ap&&r.ap[a.uid]).length;
-const tagHTML=r=>{const s=status(r);return s==='approved'?'<span class="tag t-o">承認済み</span>':s==='rejected'?'<span class="tag t-r">却下</span>':`<span class="tag t-p">承認待ち ${apCount(r)}/${admins().length}</span>`};
+const tagHTML=r=>{const s=status(r);const nx=r.nx&&s!=='rejected'?'<span class="tag t-p">ランキング除外</span>':'';return nx+(s==='approved'?'<span class="tag t-o">承認済み</span>':s==='rejected'?'<span class="tag t-r">却下</span>':`<span class="tag t-p">承認待ち ${apCount(r)}/${admins().length}</span>`)};
 const repText=r=>r.type==='late'?`遅刻（${esc(r.time)}到着）`:r.type==='early'?`早退（${esc(r.time)}）`:'欠席';
 const inPer=(d,p)=>p==='all'||(p==='month'?d.slice(0,7)===today().slice(0,7):d>=fyStart());
 const excl=(uid,d)=>{const m=A.mem[uid],x=m&&m.ex;return !!(x&&(!x.from||d>=x.from)&&(!x.to||d<=x.to))};
 const exOn=m=>{const x=m&&m.ex;return !!(x&&(!x.from||today()>=x.from)&&(!x.to||today()<=x.to))};
 function counts(pred){
   const c={};mlist().forEach(m=>c[m.uid]={uid:m.uid,name:m.name,g:eg(m),a:0,l:0,e:0,ex:exOn(m)});
-  A.reports.forEach(r=>{if(!c[r.uid]||status(r)!=='approved'||!pred(r.date)||excl(r.uid,r.date))return;c[r.uid][{absent:'a',late:'l',early:'e'}[r.type]]++});
+  A.reports.forEach(r=>{if(!c[r.uid]||status(r)!=='approved'||r.nx||!pred(r.date)||excl(r.uid,r.date)||inBreak(c[r.uid].g,r.date))return;c[r.uid][{absent:'a',late:'l',early:'e'}[r.type]]++});
   return Object.values(c).sort((x,y)=>(x.ex?1:0)-(y.ex?1:0)||y.a-x.a||(y.l+y.e)-(x.l+x.e)||x.name.localeCompare(y.name,'ja'));
 }
 
@@ -232,7 +237,7 @@ const NDAYS=45;
 const seenKey=()=>'bk_seen_'+A.cid+'_'+A.u.uid;
 function loadSeen(){try{const v=localStorage.getItem(seenKey());if(v==null){A.seenN=Date.now();localStorage.setItem(seenKey(),String(A.seenN))}else A.seenN=+v}catch(e){A.seenN=Date.now()}}
 async function enterClub(cid){
-  unsubAll();A.cid=cid;A.club=null;A.mem={};A.memLoaded=false;A.reports=[];A.reasons={};A.tasks=[];A.events=[];A.evN=[];A.prac=[];A.gAsked=false;A.nv=false;loadSeen();
+  unsubAll();A.cid=cid;A.club=null;A.mem={};A.memLoaded=false;A.reports=[];A.reasons={};A.tasks=[];A.events=[];A.evN=[];A.prac=[];A.exams=[];A.gAsked=false;A.nv=false;loadSeen();
   try{
     const me=await DB.getMember(cid,A.u.uid);
     if(!me){A.stage='setup';A.info='この部のメンバーではありません（管理者に外された可能性があります）。招待コードで参加し直してください。';render();return}
@@ -242,6 +247,7 @@ async function enterClub(cid){
   A.subs.push(DB.listen(cid,'members',{},rows=>{A.mem={};rows.forEach(r=>A.mem[r.id]=r);A.memLoaded=true;subReasons(er);drawAll();askGrade()},er));
   subReports(er);
   A.subs.push(DB.listen(cid,'tasks',{},r=>{A.tasks=r;drawP2();drawP1();drawBell()},er));
+  A.subs.push(DB.listen(cid,'events',{where:[['xk','==',true]]},r=>{A.exams=r;drawP1();drawP2();drawP3()},()=>{}));
   A.subs.push(DB.listen(cid,'events',{where:[['p','==',true]]},r=>{A.prac=r;drawP1();drawP3()},()=>{}));
   A.subs.push(DB.listen(cid,'events',{where:[['t','>=',Date.now()-NDAYS*864e5]]},r=>{A.evN=r;drawBell()},()=>{}));
   subEvents(er);
@@ -282,7 +288,7 @@ function drawAll(){if(A.stage!=='main')return;drawTop();drawP1();drawP2();drawP3
 function notices(){
   const me=A.u.uid,lim=Date.now()-NDAYS*864e5,out=[];
   A.reports.forEach(r=>{const st=status(r);
-    if(st==='approved'){const t=aptime(r);if(t>lim)out.push({t,k:'ok',lb:'承認',text:`${r.uid===me?'あなた':esc(name(r.uid))+'さん'}の${TL[r.type]}（${fmtD(r.date)}）が承認されました`})}
+    if(st==='approved'){const t=aptime(r);if(t>lim)out.push({t,k:'ok',lb:'承認',text:`${r.uid===me?'あなた':esc(name(r.uid))+'さん'}の${TL[r.type]}（${fmtD(r.date)}）が承認されました${r.nx?'（ランキングには数えません）':''}`})}
     if(st==='rejected'&&r.uid===me&&r.rj.t>lim)out.push({t:r.rj.t,k:'ng',lb:'却下',text:`あなたの${TL[r.type]}（${fmtD(r.date)}）は承認されませんでした`});
   });
   A.tasks.forEach(t=>{
@@ -332,7 +338,7 @@ function drawP1(){
   // 管理者：承認待ち
   if(ad){
     const need=rs.filter(r=>r.st==='pending'&&!(r.ap&&r.ap[me])).sort((a,b)=>a.date.localeCompare(b.date));
-    if(need.length)h+=`<div class="card" style="border-color:var(--ac)"><b>承認待ち ${need.length}件</b><span class="sub">（あなたの承認が必要）</span>${need.map(r=>`<div class="li"><div><i class="dot" style="background:var(--ac)"></i><b>${esc(name(r.uid))}</b>　${fmtD(r.date)}　${repText(r)} ${tagHTML(r)}</div><div class="sub">理由：${esc(A.reasons[r.id]||'（なし）')}</div><div class="row" style="margin-top:6px"><button class="sm pri" data-ap="${r.id}">承認</button><button class="sm dg" data-rj="${r.id}">却下</button></div></div>`).join('')}</div>`;
+    if(need.length)h+=`<div class="card" style="border-color:var(--ac)"><b>承認待ち ${need.length}件</b><span class="sub">（あなたの承認が必要）</span>${need.map(r=>`<div class="li"><div><i class="dot" style="background:var(--ac)"></i><b>${esc(name(r.uid))}</b>　${fmtD(r.date)}　${repText(r)} ${tagHTML(r)}</div><div class="sub">理由：${esc(A.reasons[r.id]||'（なし）')}</div><div class="row" style="margin-top:6px"><button class="sm pri" data-ap="${r.id}">承認</button><button class="sm" data-apx="${r.id}">承認（ランキング除外）</button><button class="sm dg" data-rj="${r.id}">却下</button></div></div>`).join('')}</div>`;
   }
   // ランキング
   const rows=counts(d=>inPer(d,A.period));let rank=0,prev=null;
@@ -345,21 +351,23 @@ function drawP1(){
   const pl={month:'今月',fy:'今年度',all:'全期間'}[A.period];
   const perfect=rows.filter(r=>!r.ex&&r.a===0);
   const td0=today(),last={};
-  A.reports.forEach(r=>{if(status(r)==='approved'&&r.type==='absent'&&r.date<=td0&&!excl(r.uid,r.date)&&(!last[r.uid]||r.date>last[r.uid]))last[r.uid]=r.date});
+  A.reports.forEach(r=>{if(status(r)==='approved'&&!r.nx&&r.type==='absent'&&r.date<=td0&&!excl(r.uid,r.date)&&!inBreak(eg(A.mem[r.uid]),r.date)&&(!last[r.uid]||r.date>last[r.uid]))last[r.uid]=r.date});
   const pdays=[...new Set(A.prac.map(e=>e.date))].filter(d=>d<=td0);
   const base=A.rsubKey==='fy'?fyStart():'0000-00-00';
-  const strk=mlist().filter(m=>!exOn(m)).map(m=>{const j=ymd(new Date(m.t||Date.now()));const from=last[m.uid]||(j>base?j:base);const n=pdays.filter(d=>last[m.uid]?d>from:d>=from).length;return {name:m.name,g:eg(m),d:n,u:m.uid}}).sort((a,b)=>b.d-a.d).slice(0,3);
+  const strk=mlist().filter(m=>!exOn(m)).map(m=>{const j=ymd(new Date(m.t||Date.now()));const from=last[m.uid]||(j>base?j:base);const gg=eg(m),n=pdays.filter(d=>!inBreak(gg,d)&&(last[m.uid]?d>from:d>=from)).length;return {name:m.name,g:eg(m),d:n,u:m.uid}}).sort((a,b)=>b.d-a.d).slice(0,3);
   h+=`<div class="card"><b>🏅 皆勤（${pl}・欠席0）</b>${perfect.length?`<div style="margin-top:6px">${perfect.map(r=>`<span class="tag t-o" style="margin:2px 4px 2px 0;font-size:14px;padding:2px 10px">${esc(r.name)}</span>`).join('')}</div>`:'<div class="sub" style="margin-top:6px">該当者なし</div>'}<div style="margin-top:12px"><b>🔥 欠席なしで続いている練習日数</b></div>${pdays.length?strk.map((x,i)=>`<div class="rk"><div class="n">${i+1}</div><div class="nm">${esc(x.name)}${x.g?` <span class="sub">${gl(x.g)}</span>`:''}</div><div class="c"><b>${x.d}</b> 回</div></div>`).join(''):'<div class="sub" style="margin-top:6px">カレンダーで練習日を登録すると表示されます。</div>'}<div class="sub" style="margin-top:4px">カレンダーに登録した練習日のうち、承認済みの欠席がない回数です（遅刻・早退は続けて数えます。除外中の人は対象外）。</div></div>`;
   // 連絡ボタン
   h+=`<div class="rep"><button class="b-a" data-new="absent">欠席</button><button class="b-l" data-new="late">遅刻</button><button class="b-e" data-new="early">早退</button></div><div class="sub" style="text-align:center;margin-top:-4px">連絡するときは上のボタンを押します</div>`;
   // 直近の連絡
   const up=rs.filter(r=>r.date>=today()&&r.st!=='rejected').sort((a,b)=>a.date.localeCompare(b.date)||(a.time||'').localeCompare(b.time||''));
-  h+=`<div class="card"><b>これからの連絡</b>${up.length?up.slice(0,30).map(r=>`<div class="li"><div><i class="dot" style="background:var(--ac)"></i><b>${esc(name(r.uid))}</b>　${fmtD(r.date)}　${repText(r)} ${tagHTML(r)}</div>${ad?`<div class="sub">理由：${esc(A.reasons[r.id]||'（なし）')}</div>`:r.uid===me&&A.reasons[r.id]?`<div class="sub">理由：${esc(A.reasons[r.id])}</div>`:''}<div class="row" style="margin-top:4px">${r.uid===me&&!(r.ap&&Object.keys(r.ap).length)?`<button class="sm dg" data-cx="${r.id}">取り消す</button>`:''}${ad&&r.st!=='rejected'?`<button class="sm dg" data-rj="${r.id}">却下する</button>`:''}</div></div>`).join(''):'<div class="sub" style="margin-top:6px">これからの連絡はありません。</div>'}</div>`;
+  h+=`<div class="card"><b>これからの連絡</b>${up.length?up.slice(0,30).map(r=>`<div class="li"><div><i class="dot" style="background:var(--ac)"></i><b>${esc(name(r.uid))}</b>　${fmtD(r.date)}　${repText(r)} ${tagHTML(r)}</div>${ad?`<div class="sub">理由：${esc(A.reasons[r.id]||'（なし）')}</div>`:r.uid===me&&A.reasons[r.id]?`<div class="sub">理由：${esc(A.reasons[r.id])}</div>`:''}<div class="row" style="margin-top:4px">${r.uid===me&&!(r.ap&&Object.keys(r.ap).length)?`<button class="sm dg" data-cx="${r.id}">取り消す</button>`:''}${ad&&r.st!=='rejected'?`<button class="sm" data-nx="${r.id}">${r.nx?'ランキング除外を解除':'ランキング除外にする'}</button><button class="sm dg" data-rj="${r.id}">却下する</button>`:''}</div></div>`).join(''):'<div class="sub" style="margin-top:6px">これからの連絡はありません。</div>'}</div>`;
   el.innerHTML=h;
   el.querySelectorAll('[data-pd]').forEach(b=>b.onclick=()=>{A.period=b.dataset.pd;A.showAll=false;subReports();drawP1();drawP2()});
   if($('more'))$('more').onclick=()=>{A.showAll=!A.showAll;drawP1()};
   el.querySelectorAll('[data-new]').forEach(b=>b.onclick=()=>openForm(b.dataset.new));
   el.querySelectorAll('[data-ap]').forEach(b=>b.onclick=()=>DB.set(A.cid,'reports',b.dataset.ap,{ap:{[me]:Date.now()}}).catch(fail));
+  el.querySelectorAll('[data-apx]').forEach(b=>b.onclick=()=>DB.set(A.cid,'reports',b.dataset.apx,{ap:{[me]:Date.now()},nx:true}).catch(fail));
+  el.querySelectorAll('[data-nx]').forEach(b=>b.onclick=()=>{const r=A.reports.find(x=>x.id===b.dataset.nx);DB.set(A.cid,'reports',r.id,{nx:!r.nx}).catch(fail)});
   el.querySelectorAll('[data-rj]').forEach(b=>b.onclick=()=>{if(confirm('この連絡を却下しますか？'))DB.set(A.cid,'reports',b.dataset.rj,{rj:{uid:me,t:Date.now()}}).catch(fail)});
   el.querySelectorAll('[data-cx]').forEach(b=>b.onclick=()=>{if(confirm('この連絡を取り消しますか？')){DB.del(A.cid,'reports',b.dataset.cx).catch(fail);DB.del(A.cid,'reasons',b.dataset.cx).catch(()=>{})}});
 }
@@ -376,7 +384,7 @@ function sameGrade(date){
 const rush=d=>{const t=new Date();t.setDate(t.getDate()+1);return d===today()||d===ymd(t)};
 function confirmSend(sg,t,date){
   return new Promise(res=>{
-    const o=overlay(`<h1>送信前の確認</h1><div class="warn" style="font-size:16px;padding:12px 14px">${sg?`${sg.g}年生の同期は <b>${sg.n}人</b> 参加予定です。`:'同期の参加人数はわかりません。'}<br>本当にいいですか。</div>${rush(date)?'<div class="warn" style="font-size:16px;padding:12px 14px"><b>直前の連絡です。本当に出られませんか。</b></div>':''}<div class="sub">${fmtD(date)}　${TL[t]}</div><div class="row" style="margin-top:14px"><button class="pri" id="cy">送信する</button><button id="cn">戻る</button></div>`);
+    const o=overlay(`<h1>送信前の確認</h1><div class="warn" style="font-size:16px;padding:12px 14px">${sg?`M${sg.g}の同期は <b>${sg.n}人</b> 参加予定です。`:'同期の参加人数はわかりません。'}<br>本当にいいですか。</div>${sg&&inBreak(sg.g,date)?'<div class="nt" style="font-size:15px"><b>この日はM'+sg.g+'の試験休みです。</b>連絡は不要です。</div>':''}${rush(date)?'<div class="warn" style="font-size:16px;padding:12px 14px"><b>直前の連絡です。本当に出られませんか。</b></div>':''}<div class="sub">${fmtD(date)}　${TL[t]}</div><div class="row" style="margin-top:14px"><button class="pri" id="cy">送信する</button><button id="cn">戻る</button></div>`);
     o.querySelector('#cy').onclick=()=>{o.remove();res(true)};
     o.querySelector('#cn').onclick=()=>{o.remove();res(false)};
     o.addEventListener('click',e=>{if(e.target===o)res(false)});
@@ -440,7 +448,8 @@ document.addEventListener('focusout',()=>{setTimeout(()=>{const f=document.activ
 
 /* ---- 3枚目：カレンダー ---- */
 function initP3(){
-  $('p3').innerHTML=`<div class="row sp" style="margin-top:6px"><button class="sm" id="cp">‹</button><b id="ct"></b><button class="sm" id="cn2">›</button></div><div class="card"><div class="cal" id="cgrid"></div></div><div class="card"><b id="cdt"></b><div id="clist"></div><div id="cform"></div></div>`;
+  $('p3').innerHTML=`<div class="row sp" style="margin-top:6px"><button class="sm" id="cp">‹</button><b id="ct"></b><button class="sm" id="cn2">›</button></div><div class="card"><div class="cal" id="cgrid"></div></div><div class="card"><b id="cdt"></b><div id="clist"></div><div id="cform"></div></div><div class="card"><b>試験休み</b><div class="sub">試験の1〜2週間前から試験前日までは、部活に来なくてOKです（ランキングにも数えません）。色は学年です。</div><div id="xleg" class="row" style="margin:8px 0"></div><div id="xlist"></div><div id="xform"></div></div>`;
+  $('xleg').innerHTML=[2,3,4,5].map(g=>`<span class="tag" style="background:${GC[g]};color:#fff;font-size:13px;padding:1px 10px">M${g}</span>`).join('')+'<span class="sub">■ 試験休み　● 試験日</span>';
   $('cp').onclick=()=>{A.cm.m--;if(A.cm.m<0){A.cm.m=11;A.cm.y--}subEvents();drawP3()};
   $('cn2').onclick=()=>{A.cm.m++;if(A.cm.m>11){A.cm.m=0;A.cm.y++}subEvents();drawP3()};
   if(isAdmin())initForm();
@@ -450,15 +459,25 @@ function initForm(){
   f.innerHTML=`<div style="margin-top:12px;border-top:1px solid var(--bd);padding-top:10px"><div class="sub">予定を追加（管理者）</div><input id="et" maxlength="40" placeholder="例：地区大会（練習日なら空欄でOK）" style="margin-top:6px"><label class="row" style="margin-top:8px;gap:8px"><input type="checkbox" id="ep" style="width:24px;min-height:24px"><span>この日は練習日</span></label><div class="row" style="margin-top:8px"><input type="time" id="etm"><span class="sub">時刻（任意）</span><button class="pri" id="ea" style="margin-left:auto">追加</button></div></div>`;
   $('ea').onclick=()=>{const p=$('ep').checked,t=$('et').value.trim()||(p?'練習':'');if(!t)return;DB.set(A.cid,'events',uid8(),{date:A.csel,time:$('etm').value||'',title:t,p:p||false,t:Date.now()}).then(()=>{$('et').value='';$('etm').value='';$('ep').checked=false}).catch(fail)};
 }
+function drawX(){
+  const l=$('xlist');if(!l)return;const ad=isAdmin();
+  if(ad&&!$('xform').dataset.ok){$('xform').dataset.ok=1;
+    $('xform').innerHTML=`<div style="border-top:1px solid var(--bd);margin-top:10px;padding-top:10px"><div class="sub">試験を登録（管理者）</div><div class="row" style="margin-top:6px"><select id="xg" style="width:auto">${[2,3,4,5].map(g=>`<option value="${g}">M${g}</option>`).join('')}</select><input type="date" id="xd"><select id="xl" style="width:auto"><option value="1">1週間前から休み</option><option value="2">2週間前から休み</option></select></div><div style="margin-top:8px"><button class="pri" id="xa">試験を登録</button></div></div>`;
+    $('xa').onclick=()=>{const d=$('xd').value;if(!d){$('xd').focus();return}const g=+$('xg').value;DB.set(A.cid,'events',uid8(),{xk:true,xg:g,xl:+$('xl').value,date:d,time:'',title:`M${g} 試験`,p:false,t:Date.now()}).then(()=>{$('xd').value=''}).catch(fail)};
+  }
+  const bk=breaks().filter(b=>b.exam>=today()).sort((a,b)=>a.exam.localeCompare(b.exam));
+  l.innerHTML=bk.length?bk.map(b=>`<div class="li row sp"><div><i class="dot" style="background:${GC[b.g]}"></i><b>M${b.g}</b>　試験 ${fmtD(b.exam)}<div class="sub">試験休み：${fmtD(b.from)} 〜 ${fmtD(b.to)}（${b.wk}週間前から）</div></div>${ad?`<button class="sm dg" data-xx="${b.id}">削除</button>`:''}</div>`).join(''):'<div class="sub" style="margin-top:6px">これからの試験は登録されていません。</div>';
+  l.querySelectorAll('[data-xx]').forEach(x=>x.onclick=()=>{if(confirm('この試験と試験休みを削除しますか？'))DB.del(A.cid,'events',x.dataset.xx).catch(fail)});
+}
 function drawP3(){
   const g=$('cgrid');if(!g)return;
   if(isAdmin())initForm();
   const {y,m}=A.cm;$('ct').textContent=`${y}年${m+1}月`;
   const first=new Date(y,m,1).getDay(),n=new Date(y,m+1,0).getDate(),td=today();
-  const rep=new Set(A.reports.filter(r=>status(r)!=='rejected').map(r=>r.date)),pset=new Set(A.prac.map(e=>e.date));
+  const bk=breaks(),rep=new Set(A.reports.filter(r=>status(r)!=='rejected').map(r=>r.date)),pset=new Set(A.prac.map(e=>e.date));
   let h=[...WD].map(w=>`<div class="h">${w}</div>`).join('')+'<div></div>'.repeat(first);
   for(let d=1;d<=n;d++){const k=y+'-'+pad(m+1)+'-'+pad(d),ev=A.events.some(e=>e.date===k);
-    h+=`<button data-d="${k}" class="${k===A.csel?'sel':''} ${k===td?'today':''} ${pset.has(k)?'pr':''}"><b style="font-weight:400">${d}</b><span class="dots">${ev?'<i></i>':''}${rep.has(k)?'<i class="r"></i>':''}</span></button>`}
+    h+=`<button data-d="${k}" class="${k===A.csel?'sel':''} ${k===td?'today':''} ${pset.has(k)?'pr':''}"><b style="font-weight:400">${d}</b><span class="dots">${ev?'<i></i>':''}${rep.has(k)?'<i class="r"></i>':''}${bk.filter(b=>b.exam===k).map(b=>`<i style="background:${GC[b.g]||'#888'}"></i>`).join('')}</span><span class="xbs">${bk.filter(b=>k>=b.from&&k<=b.to).sort((a,b)=>a.g-b.g).map(b=>`<u style="background:${GC[b.g]||'#888'}"></u>`).join('')}</span></button>`}
   g.innerHTML=h;
   g.querySelectorAll('button').forEach(b=>b.onclick=()=>{A.csel=b.dataset.d;drawP3()});
   $('cdt').textContent=`${fmtD(A.csel)} の予定${pset.has(A.csel)?'（練習日）':''}`;
@@ -467,6 +486,9 @@ function drawP3(){
   const rs=A.reports.filter(r=>r.date===A.csel&&status(r)!=='rejected');
   $('clist').innerHTML=(evs.map(e=>`<div class="li row sp"><div><i class="dot" style="background:var(--ac)"></i>${e.time?`<b>${esc(e.time)}</b>　`:''}${esc(e.title)}${e.p?'<span class="tag t-o">練習日</span>':''}</div>${ad?`<button class="sm dg" data-x="${e.id}">削除</button>`:''}</div>`).join('')||'<div class="sub" style="margin-top:6px">予定はありません。</div>')
     +(rs.length?`<div class="sub" style="margin-top:10px">この日の連絡</div>${rs.map(r=>`<div class="li"><i class="dot" style="background:#d96b5f"></i>${esc(name(r.uid))}　${repText(r)} ${tagHTML(r)}</div>`).join('')}`:'');
+  const bd=bk.filter(b=>A.csel>=b.from&&A.csel<=b.to).sort((a,b)=>a.g-b.g);
+  if(bd.length)$('clist').innerHTML+=`<div class="sub" style="margin-top:10px">試験休み</div>${bd.map(b=>`<div class="li"><i class="dot" style="background:${GC[b.g]}"></i><b>M${b.g}</b>　試験休み（${fmtD(b.exam)}の試験）</div>`).join('')}`;
+  drawX();
   $('clist').querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{if(confirm('この予定を削除しますか？'))DB.del(A.cid,'events',b.dataset.x).catch(fail)});
 }
 
