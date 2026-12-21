@@ -349,12 +349,12 @@ function drawP1(){
     if(need.length)h+=`<div class="card" style="border-color:var(--ac)"><b>承認待ち ${need.length}件</b><span class="sub">（あなたの承認が必要）</span>${need.map(r=>`<div class="li"><div><i class="dot" style="background:var(--ac)"></i><b>${esc(name(r.uid))}</b>　${fmtD(r.date)}　${repText(r)} ${tagHTML(r)}</div><div class="sub">理由：${esc(A.reasons[r.id]||'（なし）')}</div><div class="row" style="margin-top:6px"><button class="sm pri" data-ap="${r.id}">承認</button><button class="sm" data-apx="${r.id}">承認（ランキング除外）</button><button class="sm dg" data-rj="${r.id}">却下</button></div></div>`).join('')}</div>`;
   }
   // ランキング
-  const all=counts(d=>inPer(d,A.period)),rows=all.filter(r=>!r.ex),exl=all.filter(r=>r.ex),mode=A.rkm||'a';
+  const all=counts(d=>inPer(d,A.period)),rows=all.filter(r=>!r.ex),exl=all.filter(r=>r.ex),mode=A.rkm||(A.prac.length?'p':'a');
   let list=rows,noPrac=false;
   if(mode==='p'){const ar=attendRows(d=>inPer(d,A.period));list=ar.rows;noPrac=!A.prac.length}
   let rank=0,prev=null;
   const show=A.showAll?list:list.slice(0,10);
-  h+=`<div class="card"><div class="row sp"><b>出席・欠席ランキング</b></div><div class="chips" style="margin-bottom:6px">${[['a','欠席ランキング'],['p','出席ランキング']].map(([k,l])=>`<button class="chip ${mode===k?'on':''}" data-rkm="${k}">${l}</button>`).join('')}</div><div class="chips">${[['month','今月'],['fy','今年度'],['all','全期間']].map(([k,l])=>`<button class="chip ${A.period===k?'on':''}" data-pd="${k}">${l}</button>`).join('')}</div>`;
+  h+=`<div class="card"><div class="row sp"><b>出席・欠席ランキング</b></div><div class="chips" style="margin-bottom:6px">${[['p','出席ランキング'],['a','欠席ランキング']].map(([k,l])=>`<button class="chip ${mode===k?'on':''}" data-rkm="${k}">${l}</button>`).join('')}</div><div class="chips">${[['month','今月'],['fy','今年度'],['all','全期間']].map(([k,l])=>`<button class="chip ${A.period===k?'on':''}" data-pd="${k}">${l}</button>`).join('')}</div>`;
   if(mode==='p'&&noPrac)h+='<div class="sub" style="margin-top:8px">カレンダーで練習日を登録すると、出席ランキングが表示されます。</div>';
   else h+=list.length?show.map((r,i)=>{
     if(mode==='p'){const key=r.n+'-'+r.pct;if(key!==prev){rank=i+1;prev=key}return `<div class="rk ${rank<=3&&r.n>0?'top':''}"><div class="n">${rank}</div><div class="nm">${esc(r.name)}${r.g?` <span class="sub">${gl(r.g)}</span>`:''}${r.uid===me?' <span class="sub">（あなた）</span>':''}</div><div class="c">出席 <b>${r.n}</b>回／${r.tot}回　${r.pct}%</div></div>`}
