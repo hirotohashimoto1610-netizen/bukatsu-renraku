@@ -311,7 +311,7 @@ function subEvents(er){
 function renderShell(){
   $('app').innerHTML=`<div id="shell"><div id="top"><b id="cn"></b><div class="row" style="flex-wrap:nowrap"><button class="sm" id="bl" aria-label="通知">🔔 通知<span id="bd"></span></button><button class="sm" id="sb">≡ 設定</button></div></div><div id="banner" style="padding:0 14px"></div>
   <div id="pages"><section class="pg" id="p1"></section><section class="pg" id="p2"></section><section class="pg" id="p3"></section><section class="pg" id="p4"></section>${isAdmin()?'<section class="pg" id="p5"></section>':''}</div>
-  <div id="dots">${['ランキング','仕事','カレンダー','自主練',...(isAdmin()?['部員']:[])].map((l,i)=>`<button data-i="${i}"><b>${'●'.repeat(1)}</b>${l}</button>`).join('')}</div></div>`;
+  <div id="dots">${['ホーム','仕事','カレンダー','自主練',...(isAdmin()?['部員']:[])].map((l,i)=>`<button data-i="${i}"><b>${'●'.repeat(1)}</b>${l}</button>`).join('')}</div></div>`;
   const pg=$('pages'),dots=[...document.querySelectorAll('#dots button')];
   const mark=()=>{const i=Math.round(pg.scrollLeft/pg.clientWidth);dots.forEach((b,k)=>b.classList.toggle('on',k===i))};
   pg.onscroll=mark;mark();dots.forEach(b=>b.onclick=()=>pg.scrollTo({left:+b.dataset.i*pg.clientWidth,behavior:'smooth'}));
@@ -330,7 +330,7 @@ function notices(){
   });
   A.tasks.forEach(t=>{
     if(t.assignee&&t.at>lim)out.push({t:t.at,k:'as'+(t.assignee===me?' me':''),lb:t.assignee===me?'あなたが担当':'割り振り完了',text:`仕事「${esc(t.title)}」の担当は <b>${esc(name(t.assignee))}さん</b> に決まりました${t.due?`（期限 ${fmtD(t.due)}）`:''}${t.assignee===me?'<br><b>あなたの担当です。</b>':''}`});
-    if(t.t>lim)out.push({t:t.t,k:'inf',lb:'仕事追加',text:`管理者が仕事を追加しました：${esc(t.title)}${t.due?`（期限 ${fmtD(t.due)}）`:''}`});
+    if(t.t>lim)out.push({t:t.t,k:'inf',lb:'仕事追加',text:`${t.by&&A.mem[t.by]?esc(name(t.by))+'さん':'管理者'}が仕事を追加しました：${esc(t.title)}${t.due?`（期限 ${fmtD(t.due)}）`:''}`});
   });
   A.ann.forEach(a=>{if(a.t>lim)out.push({t:a.t,k:'imp',lb:'重要',text:`<b>重要なお知らせ</b><br>${esc(a.text)}`})});
   A.evN.forEach(e=>{if(e.t>lim&&!e.xk)out.push({t:e.t,k:'inf',lb:'予定追加',text:`管理者が予定を追加しました：${fmtD(e.date)} ${esc(e.title)}${evTime(e)?'（'+esc(evTime(e))+'）':''}`})});
@@ -482,7 +482,7 @@ function drawP2(){
   const tt=$('tt')?$('tt').value:'',td=$('td')?$('td').value:'';
   let h=`<div class="row sp" style="margin:6px 0"><button class="sm" id="pp">‹ 前の2か月</button><b>${perLabel(A.tp)}${cur?'（今）':''}</b><button class="sm" id="pn" ${canNext?'':'disabled'}>次の2か月 ›</button></div>`;
   h+=`<div class="card"><b>① 仕事一覧</b>`;
-  if(ad)h+=`<label class="f">仕事の内容</label><input id="tt" maxlength="40" placeholder="例：コート整備"><label class="f">期限</label><input type="date" id="td"><div style="margin-top:10px"><button class="pri" id="tadd">追加</button></div><div style="height:6px"></div>`;
+  h+=`<label class="f">仕事の内容</label><input id="tt" maxlength="40" placeholder="例：コート整備"><label class="f">期限</label><input type="date" id="td"><div style="margin-top:10px"><button class="pri" id="tadd">追加</button></div><div style="height:6px"></div>`;
   h+=ts.length?ts.map(t=>`<div class="li row sp"><div><b>${esc(t.title)}</b><div class="sub">期限：${t.due?fmtD(t.due):'なし'}</div></div>${ad?`<button class="sm dg" data-tx="${t.id}">削除</button>`:''}</div>`).join(''):'<div class="sub" style="margin-top:6px">この期間の仕事はまだありません。</div>';
   h+='</div>';
   h+=`<div class="card"><b>② 欠席が多い順（${perLabel(A.tp)}）</b><div class="sub">承認済みの欠席の数です。</div>${rows.map((r,i)=>`<div class="rk"><div class="n">${i+1}</div><div class="nm">${esc(r.name)}</div><div class="c">欠席 <b>${r.a}</b>　遅刻 ${r.l}　早退 ${r.e}</div></div>`).join('')}</div>`;
@@ -494,7 +494,7 @@ function drawP2(){
   if($('tt')){$('tt').value=tt;$('td').value=td}
   $('pp').onclick=()=>{A.tp=perMove(A.tp,-1);subReports();drawP2()};
   $('pn').onclick=()=>{A.tp=perMove(A.tp,1);subReports();drawP2()};
-  if($('tadd'))$('tadd').onclick=()=>{const v=$('tt').value.trim();if(!v){$('tt').focus();return}DB.set(A.cid,'tasks',uid8(),{title:v,due:$('td').value||'',period:key,assignee:'',done:false,t:Date.now()}).then(()=>{$('tt').value='';$('td').value=''}).catch(fail)};
+  if($('tadd'))$('tadd').onclick=()=>{const v=$('tt').value.trim();if(!v){$('tt').focus();return}DB.set(A.cid,'tasks',uid8(),{title:v,due:$('td').value||'',period:key,assignee:'',done:false,by:me,t:Date.now()}).then(()=>{$('tt').value='';$('td').value=''}).catch(fail)};
   el.querySelectorAll('[data-as]').forEach(s=>s.onchange=()=>DB.set(A.cid,'tasks',s.dataset.as,s.value?{assignee:s.value,at:Date.now()}:{assignee:'',at:0}).catch(fail));
   el.querySelectorAll('[data-dn]').forEach(b=>b.onclick=()=>{const t=A.tasks.find(x=>x.id===b.dataset.dn);DB.set(A.cid,'tasks',t.id,{done:!t.done}).catch(fail)});
   el.querySelectorAll('[data-tx]').forEach(b=>b.onclick=()=>{if(confirm('この仕事を削除しますか？'))DB.del(A.cid,'tasks',b.dataset.tx).catch(fail)});
