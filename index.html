@@ -146,7 +146,7 @@ A.tp=perNow();A.pend=null;
 async function makeFirebase(){
   const B='https://www.gstatic.com/firebasejs/10.14.1/';
   const [App,Au,Fs]=await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-auth.js'),import(B+'firebase-firestore.js')]);
-  const app=App.initializeApp(FIREBASE_CONFIG),auth=Au.getAuth(app);
+  const app=App.initializeApp(FIREBASE_CONFIG),auth=Au.getAuth(app);auth.languageCode='ja';
   let db;try{db=Fs.initializeFirestore(app,{localCache:Fs.persistentLocalCache()})}catch(e){db=Fs.getFirestore(app)}
   const col=(c,n)=>Fs.collection(db,'clubs',c,n);
   return {
@@ -414,7 +414,7 @@ function drawP1(){
   h+=`<div class="rep"><button class="b-a" data-new="absent">欠席</button><button class="b-l" data-new="late">遅刻</button><button class="b-e" data-new="early">早退</button></div><div class="sub" style="text-align:center;margin-top:-4px">連絡するときは上のボタンを押します</div>`;
   // 直近の連絡
   const up=rs.filter(r=>r.date>=today()&&r.st!=='rejected').sort((a,b)=>a.date.localeCompare(b.date)||(a.time||'').localeCompare(b.time||''));
-  h+=`<div class="card"><b>これからの連絡</b>${up.length?up.slice(0,30).map(r=>`<div class="li"><div><i class="dot" style="background:var(--ac)"></i><b>${esc(name(r.uid))}</b>　${fmtD(r.date)}　${repText(r)} ${tagHTML(r)}</div>${ad?`<div class="sub">理由：${esc(A.reasons[r.id]||'（なし）')}</div>`:r.uid===me&&A.reasons[r.id]?`<div class="sub">理由：${esc(A.reasons[r.id])}</div>`:''}<div class="row" style="margin-top:4px">${r.uid===me&&!(r.ap&&Object.keys(r.ap).length)?`<button class="sm dg" data-cx="${r.id}">取り消す</button>`:''}${ad&&r.st!=='rejected'?`<button class="sm" data-nx="${r.id}">${r.nx?'ランキング除外を解除':'ランキング除外にする'}</button><button class="sm dg" data-rj="${r.id}">却下する</button>`:''}</div></div>`).join(''):'<div class="sub" style="margin-top:6px">これからの連絡はありません。</div>'}</div>`;
+  h+=`<div class="card"><b>これからの連絡</b>${up.length?up.slice(0,30).map(r=>`<div class="li"><div><i class="dot" style="background:var(--ac)"></i><b>${esc(name(r.uid))}</b>　${fmtD(r.date)}　${repText(r)} ${tagHTML(r)}</div>${ad?`<div class="sub">理由：${esc(A.reasons[r.id]||'（なし）')}</div>`:r.uid===me&&A.reasons[r.id]?`<div class="sub">理由：${esc(A.reasons[r.id])}</div>`:''}<div class="row" style="margin-top:4px">${r.uid===me&&!(r.ap&&Object.keys(r.ap).length)?`<button class="sm dg" data-cx="${r.id}">取り消す</button>`:ad?`<button class="sm dg" data-cx="${r.id}">削除（取り消し）</button>`:''}${ad&&r.st!=='rejected'?`<button class="sm" data-nx="${r.id}">${r.nx?'ランキング除外を解除':'ランキング除外にする'}</button><button class="sm dg" data-rj="${r.id}">却下する</button>`:''}</div></div>`).join(''):'<div class="sub" style="margin-top:6px">これからの連絡はありません。</div>'}</div>`;
   el.innerHTML=h;
   el.querySelectorAll('[data-rkm]').forEach(b=>b.onclick=()=>{A.rkm=b.dataset.rkm;A.showAll=false;drawP1()});
   el.querySelectorAll('[data-pd]').forEach(b=>b.onclick=()=>{A.period=b.dataset.pd;A.showAll=false;subReports();drawP1();drawP2();drawP5()});
@@ -424,7 +424,7 @@ function drawP1(){
   el.querySelectorAll('[data-apx]').forEach(b=>b.onclick=()=>DB.set(A.cid,'reports',b.dataset.apx,{ap:{[me]:Date.now()},nx:true}).catch(fail));
   el.querySelectorAll('[data-nx]').forEach(b=>b.onclick=()=>{const r=A.reports.find(x=>x.id===b.dataset.nx);DB.set(A.cid,'reports',r.id,{nx:!r.nx}).catch(fail)});
   el.querySelectorAll('[data-rj]').forEach(b=>b.onclick=()=>{if(confirm('この連絡を却下しますか？'))DB.set(A.cid,'reports',b.dataset.rj,{rj:{uid:me,t:Date.now()}}).catch(fail)});
-  el.querySelectorAll('[data-cx]').forEach(b=>b.onclick=()=>{if(confirm('この連絡を取り消しますか？')){DB.del(A.cid,'reports',b.dataset.cx).catch(fail);DB.del(A.cid,'reasons',b.dataset.cx).catch(()=>{})}});
+  el.querySelectorAll('[data-cx]').forEach(b=>b.onclick=()=>{if(confirm(isAdmin()?'この連絡を削除（取り消し）しますか？元に戻せません。':'この連絡を取り消しますか？')){DB.del(A.cid,'reports',b.dataset.cx).catch(fail);DB.del(A.cid,'reasons',b.dataset.cx).catch(()=>{})}});
 }
 const fail=e=>{alert(emsg(e.code||e.message))};
 function overlay(html){
@@ -556,6 +556,9 @@ function drawP3(){
     +(rs.length?`<div class="sub" style="margin-top:10px">この日の連絡</div>${rs.map(r=>`<div class="li"><i class="dot" style="background:#d96b5f"></i>${esc(name(r.uid))}　${repText(r)} ${tagHTML(r)}</div>`).join('')}`:'');
   const bd=bk.filter(b=>A.csel>=b.from&&A.csel<=b.to).sort((a,b)=>a.g-b.g);
   if(bd.length)$('clist').innerHTML+=`<div class="sub" style="margin-top:10px">試験休み</div>${bd.map(b=>`<div class="li"><i class="dot" style="background:${GC[b.g]}"></i><b>M${b.g}</b>　試験休み（${fmtD(b.exam)}の試験）</div>`).join('')}`;
+  const dr=A.reports.filter(r=>r.date===A.csel&&(ad||status(r)!=='rejected')).sort((a,b)=>(a.t||0)-(b.t||0));
+  if(dr.length)$('clist').innerHTML+=`<div class="sub" style="margin-top:10px">この日の連絡</div>${dr.map(r=>`<div class="li row sp"><div style="min-width:0"><i class="dot" style="background:${r.type==='absent'?'#d96b5f':r.type==='late'?'#e0a030':'#4e9bd4'}"></i><b>${esc(name(r.uid))}</b>　${repText(r)} ${tagHTML(r)}${status(r)==='rejected'?'<span class="tag t-r">却下</span>':''}${ad&&A.reasons[r.id]?`<div class="sub">理由：${esc(A.reasons[r.id])}</div>`:''}</div>${ad?`<button class="sm dg" data-cx="${r.id}">削除</button>`:''}</div>`).join('')}`;
+  $('clist').querySelectorAll('[data-cx]').forEach(b=>b.onclick=()=>{if(confirm('この連絡を削除（取り消し）しますか？元に戻せません。')){DB.del(A.cid,'reports',b.dataset.cx).catch(fail);DB.del(A.cid,'reasons',b.dataset.cx).catch(()=>{})}});
   drawX();
   $('clist').querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{if(confirm('この予定を削除しますか？'))DB.del(A.cid,'events',b.dataset.x).catch(fail)});
 }
@@ -615,6 +618,64 @@ function drawP5(){
   el.querySelectorAll('[data-pd5]').forEach(b=>b.onclick=()=>{A.period=b.dataset.pd5;A.showAll=false;subReports();drawP1();drawP2();drawP5()});
 }
 
+/* ---- Excel（.xlsx）書き出し：外部ライブラリなし ---- */
+const CRCT=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc32=b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRCT[(c^b[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0};
+function zipStore(files){
+  const enc=new TextEncoder(),chunks=[],cen=[];let off=0;
+  const u16=v=>[v&255,(v>>8)&255],u32=v=>[v&255,(v>>8)&255,(v>>16)&255,(v>>24)&255];
+  files.forEach(f=>{
+    const nm=enc.encode(f.name),d=typeof f.data==='string'?enc.encode(f.data):f.data,crc=crc32(d);
+    const lh=new Uint8Array([0x50,0x4b,3,4,...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0x21),...u32(crc),...u32(d.length),...u32(d.length),...u16(nm.length),...u16(0)]);
+    chunks.push(lh,nm,d);
+    cen.push(new Uint8Array([0x50,0x4b,1,2,...u16(20),...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0x21),...u32(crc),...u32(d.length),...u32(d.length),...u16(nm.length),...u16(0),...u16(0),...u16(0),...u16(0),...u32(0),...u32(off)]),nm);
+    off+=lh.length+nm.length+d.length;
+  });
+  const cl=cen.reduce((a,c)=>a+c.length,0);
+  const end=new Uint8Array([0x50,0x4b,5,6,0,0,0,0,...u16(files.length),...u16(files.length),...u32(cl),...u32(off),0,0]);
+  const all=[...chunks,...cen,end],out=new Uint8Array(all.reduce((a,c)=>a+c.length,0));let q=0;all.forEach(c=>{out.set(c,q);q+=c.length});return out;
+}
+const xe=v=>String(v).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'');
+const colL=i=>{let s='';i++;while(i>0){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}return s};
+function buildXlsx(sheets){
+  const sh=sheets.map((sx,i)=>`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${sx.rows[0].map((_,c)=>`<col min="${c+1}" max="${c+1}" width="${c===5?36:16}" customWidth="1"/>`).join('')}</cols><sheetData>${sx.rows.map((r,ri)=>`<row r="${ri+1}">${r.map((v,ci)=>typeof v==='number'?`<c r="${colL(ci)}${ri+1}"><v>${v}</v></c>`:`<c r="${colL(ci)}${ri+1}" t="inlineStr"><is><t xml:space="preserve">${xe(v)}</t></is></c>`).join('')}</row>`).join('')}</sheetData></worksheet>`);
+  const files=[
+    {name:'[Content_Types].xml',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${sheets.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`},
+    {name:'_rels/.rels',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`},
+    {name:'xl/workbook.xml',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets.map((sx,i)=>`<sheet name="${xe(sx.name)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets></workbook>`},
+    {name:'xl/_rels/workbook.xml.rels',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}</Relationships>`},
+    ...sh.map((d,i)=>({name:`xl/worksheets/sheet${i+1}.xml`,data:d}))];
+  return zipStore(files);
+}
+window.__xlsx=buildXlsx;
+function fetchAll(coll){return new Promise((res,rej)=>{let un=null,done=false;un=DB.listen(A.cid,coll,{},rows=>{if(done)return;done=true;res(rows);setTimeout(()=>{try{un&&un()}catch(e){}},0)},e=>{if(!done){done=true;rej(e)}})})}
+async function exportXlsx(btn){
+  const old=btn.textContent;btn.disabled=true;btn.textContent='作成中…';
+  try{
+    const [reps,rsv]=await Promise.all([fetchAll('reports'),fetchAll('rsvp')]);
+    const keep=A.reports;A.reports=reps;
+    const TLB={absent:'欠席',late:'遅刻',early:'早退'};
+    const stl=r=>{const t=status(r);return t==='approved'?'承認済み':t==='rejected'?'却下':'承認待ち'};
+    const r1=[['日付','名前','学年','種類','時刻','理由','状態','ランキング除外']];
+    reps.slice().sort((a,b)=>a.date.localeCompare(b.date)||(a.t||0)-(b.t||0)).forEach(r=>r1.push([r.date,name(r.uid),gl(eg(A.mem[r.uid]))||'',TLB[r.type]||r.type,r.time||'',A.reasons[r.id]||'',stl(r),r.nx?'はい':'']));
+    const td=today(),pdays=[...new Set(A.prac.map(e=>e.date))].filter(d=>d<=td);
+    const ab={},nxd={};reps.forEach(r=>{if(r.type!=='absent'||status(r)!=='approved')return;(r.nx?nxd:ab)[r.uid+'|'+r.date]=1});
+    const cn={};counts(()=>true).forEach(r=>cn[r.uid]=r);
+    const jr={};rsv.forEach(r=>{if(r.a==='o'&&r.d<=td)jr[r.uid]=(jr[r.uid]||0)+1});
+    const r2=[['名前','学年','出席','練習日数','欠席','遅刻','早退','自主練参加（○）']];
+    mlist().sort(msort).forEach(m=>{const g=eg(m),j=ymd(new Date(m.t||0));let n=0,tot=0;pdays.forEach(d=>{if(d<j||inBreak(g,d)||excl(m.uid,d)||nxd[m.uid+'|'+d])return;tot++;if(!ab[m.uid+'|'+d])n++});const c=cn[m.uid]||{};r2.push([m.name,gl(g)||'',n,tot,c.a||0,c.l||0,c.e||0,jr[m.uid]||0])});
+    const r3=[['日付','名前','学年','出欠']];
+    rsv.slice().sort((a,b)=>a.d.localeCompare(b.d)).forEach(r=>r3.push([r.d,name(r.uid),gl(eg(A.mem[r.uid]))||'',ANS[r.a]||r.a]));
+    A.reports=keep;
+    const bytes=buildXlsx([{name:'連絡一覧',rows:r1},{name:'部員別集計',rows:r2},{name:'自主練の出欠',rows:r3}]);
+    const fn=`部活連絡_記録_${today()}.xlsx`,type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+    const file=new File([bytes],fn,{type});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:fn});btn.textContent=old;btn.disabled=false;return}catch(e){if(e&&e.name==='AbortError'){btn.textContent=old;btn.disabled=false;return}}}
+    const url=URL.createObjectURL(file),a=document.createElement('a');a.href=url;a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);
+  }catch(e){fail(e)}
+  btn.textContent=old;btn.disabled=false;
+}
+
 /* ---- 設定 ---- */
 function openSettings(){
   const ad=isAdmin(),me=A.mem[A.u.uid]||{name:''};
@@ -622,6 +683,7 @@ function openSettings(){
   <div class="card"><b>招待コード</b><div style="font-size:26px;letter-spacing:3px;font-weight:700;margin:6px 0;user-select:all">${esc(A.cid)}</div><div class="sub">このコードを知っている人は部に参加できます。部員以外には教えないでください。</div></div>
   <div class="card"><b>メンバー（${mlist().length}人）</b>${mlist().map(m=>`<div class="li row sp"><div>${esc(m.name)}${m.uid===A.u.uid?'（あなた）':''}${m.g?` <span class="sub">${gl(eg(m))}</span>`:''}${m.role==='admin'?' <span class="tag t-o">管理者</span>':''}${m.ex&&(ad||m.uid===A.u.uid)?`<span class="tag t-p">${exOn(m)?'除外中':'除外設定あり'}</span>`:''}</div>${ad?`<div class="row"><button class="sm" data-ex="${m.uid}">ランキング除外</button>${m.uid!==A.u.uid?`<button class="sm" data-role="${m.uid}">${m.role==='admin'?'管理者を外す':'管理者にする'}</button><button class="sm dg" data-rm="${m.uid}">外す</button>`:''}</div>`:''}</div>`).join('')}${ad?'<div class="sub" style="margin-top:8px">承認は、管理者全員がそろって承認したときに有効になります。</div>':''}</div>
 ${ad?`<div class="card"><b>⚠ 重要なお知らせ</b><div class="sub">ホーム画面の一番上に、期限まで目立つ色で表示されます。</div><textarea id="an" rows="3" maxlength="300" placeholder="例：明日の練習は雨のため体育館に変更です" style="width:100%;margin-top:6px"></textarea><label class="f">いつまで表示するか</label><input type="date" id="au" value="${addD(today(),7)}"><div class="row" style="margin-top:6px;gap:6px;flex-wrap:wrap">${[[1,'明日まで'],[3,'3日'],[7,'1週間'],[14,'2週間'],[30,'1か月']].map(([n,l])=>`<button class="sm" data-aq="${n}">${l}</button>`).join('')}</div><div id="ae2"></div><div style="margin-top:8px"><button class="pri" id="aa">掲載する</button></div>${A.ann.filter(a=>a.until>=today()).map(a=>`<div class="li row sp"><div style="min-width:0"><div style="white-space:pre-wrap;word-break:break-word">${esc(a.text)}</div><div class="sub">${fmtD(a.until)}まで</div></div><button class="sm dg" data-ad="${a.id}">削除</button></div>`).join('')}</div>
+  <div class="card"><b>記録のExcel書き出し</b><div class="sub">連絡一覧（理由つき）、部員ごとの集計、自主練の出欠を、Excelファイルで保存します。個人情報が含まれるので、保存したファイルの扱いに気をつけてください。</div><div style="margin-top:8px"><button class="pri" id="xlb">Excelで書き出す</button></div></div>
   <div class="card"><b>ランキング・仕事の対象学年</b><div class="sub">チェックした学年だけが、出席・欠席ランキングと仕事の割り振りの対象になります（対象外の学年は、ほかの部員の画面に表示されません）。</div><div class="row" style="margin-top:8px;gap:12px;flex-wrap:wrap">${[1,2,3,4,5,6].map(g=>`<label class="row" style="gap:4px"><input type="checkbox" data-rg="${g}" style="width:22px;min-height:22px" ${(!A.cfg.rg||A.cfg.rg.includes(g))?'checked':''}>M${g}</label>`).join('')}</div><div style="margin-top:8px"><button class="pri" id="rgs">保存</button></div></div>`:''}
   <div class="card"><b>あなたの名前・学年</b><input id="sn" maxlength="12" value="${esc(me.name)}" style="margin-top:6px"><select id="sg2" style="margin-top:8px">${gradeOpts(eg(me))}</select><div style="margin-top:8px"><button class="pri" id="ss">保存</button></div></div>
   <div class="card"><div class="sub" style="margin-bottom:8px">${esc(A.u.email)}</div><button id="lo">ログアウト</button></div><button id="cl">閉じる</button>`);
@@ -629,6 +691,7 @@ ${ad?`<div class="card"><b>⚠ 重要なお知らせ</b><div class="sub">ホー�
   o.querySelector('#lo').onclick=()=>{o.remove();DB.signOut()};
   o.querySelector('#ss').onclick=()=>{const n=o.querySelector('#sn').value.trim(),g=+o.querySelector('#sg2').value;if(n)DB.set(A.cid,'members',A.u.uid,g?{name:n,g,gy:FY()}:{name:n}).then(()=>{o.querySelector('#ss').textContent='保存しました'}).catch(fail)};
   if(ad){
+    o.querySelector('#xlb').onclick=e=>exportXlsx(e.currentTarget);
     o.querySelectorAll('[data-aq]').forEach(b=>b.onclick=()=>{o.querySelector('#au').value=addD(today(),+b.dataset.aq)});
     o.querySelector('#aa').onclick=()=>{const t=o.querySelector('#an').value.trim(),u=o.querySelector('#au').value,e=o.querySelector('#ae2');
       if(!t){e.innerHTML='<div class="warn">お知らせの内容を入力してください</div>';return}
