@@ -552,13 +552,14 @@ function drawP3(){
   const ad=isAdmin();
   const evs=A.events.filter(e=>e.date===A.csel).sort((a,b)=>(a.al?'':(a.t1||a.t2||a.t3||a.time||'99')).localeCompare(b.al?'':(b.t1||b.t2||b.t3||b.time||'99')));
   const rs=A.reports.filter(r=>r.date===A.csel&&status(r)!=='rejected');
-  $('clist').innerHTML=(evs.map(e=>`<div class="li row sp"><div><i class="dot" style="background:var(--ac)"></i><b>${esc(e.title)}</b>${e.p?'<span class="tag t-o">練習日</span>':e.sr?'<span class="tag t-p">自主練</span>':e.tn?'<span class="tag t-r">大会</span>':''}${evTime(e)?`<div class="sub" style="margin-left:16px">${esc(evTime(e))}</div>`:''}</div>${ad?`<button class="sm dg" data-x="${e.id}">削除</button>`:''}</div>`).join('')||'<div class="sub" style="margin-top:6px">予定はありません。</div>')
+  $('clist').innerHTML=(evs.map(e=>`<div class="li row sp"><div><i class="dot" style="background:var(--ac)"></i><b>${esc(e.title)}</b>${e.p?'<span class="tag t-o">練習日</span>':e.sr?'<span class="tag t-p">自主練</span>':e.tn?'<span class="tag t-r">大会</span>':''}${evTime(e)?`<div class="sub" style="margin-left:16px">${esc(evTime(e))}</div>`:''}</div>${ad?`<div class="row" style="gap:6px;flex-wrap:nowrap">${e.xk?'':`<button class="sm" data-rp="${e.id}">毎週コピー</button>`}<button class="sm dg" data-x="${e.id}">削除</button></div>`:''}</div>`).join('')||'<div class="sub" style="margin-top:6px">予定はありません。</div>')
     +(rs.length?`<div class="sub" style="margin-top:10px">この日の連絡</div>${rs.map(r=>`<div class="li"><i class="dot" style="background:#d96b5f"></i>${esc(name(r.uid))}　${repText(r)} ${tagHTML(r)}</div>`).join('')}`:'');
   const bd=bk.filter(b=>A.csel>=b.from&&A.csel<=b.to).sort((a,b)=>a.g-b.g);
   if(bd.length)$('clist').innerHTML+=`<div class="sub" style="margin-top:10px">試験休み</div>${bd.map(b=>`<div class="li"><i class="dot" style="background:${GC[b.g]}"></i><b>M${b.g}</b>　試験休み（${fmtD(b.exam)}の試験）</div>`).join('')}`;
   const dr=A.reports.filter(r=>r.date===A.csel&&(ad||status(r)!=='rejected')).sort((a,b)=>(a.t||0)-(b.t||0));
   if(dr.length)$('clist').innerHTML+=`<div class="sub" style="margin-top:10px">この日の連絡</div>${dr.map(r=>`<div class="li row sp"><div style="min-width:0"><i class="dot" style="background:${r.type==='absent'?'#d96b5f':r.type==='late'?'#e0a030':'#4e9bd4'}"></i><b>${esc(name(r.uid))}</b>　${repText(r)} ${tagHTML(r)}${status(r)==='rejected'?'<span class="tag t-r">却下</span>':''}${ad&&A.reasons[r.id]?`<div class="sub">理由：${esc(A.reasons[r.id])}</div>`:''}</div>${ad?`<button class="sm dg" data-cx="${r.id}">削除</button>`:''}</div>`).join('')}`;
   $('clist').querySelectorAll('[data-cx]').forEach(b=>b.onclick=()=>{if(confirm('この連絡を削除（取り消し）しますか？元に戻せません。')){DB.del(A.cid,'reports',b.dataset.cx).catch(fail);DB.del(A.cid,'reasons',b.dataset.cx).catch(()=>{})}});
+  $('clist').querySelectorAll('[data-rp]').forEach(b=>b.onclick=()=>openRepeat(b.dataset.rp));
   drawX();
   $('clist').querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{if(confirm('この予定を削除しますか？'))DB.del(A.cid,'events',b.dataset.x).catch(fail)});
 }
@@ -674,6 +675,34 @@ async function exportXlsx(btn){
     const url=URL.createObjectURL(file),a=document.createElement('a');a.href=url;a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);
   }catch(e){fail(e)}
   btn.textContent=old;btn.disabled=false;
+}
+
+/* ---- 予定の毎週コピー ---- */
+function openRepeat(id){
+  const src=A.events.find(e=>e.id===id);if(!src)return;
+  const dow0=new Date(src.date+'T00:00:00').getDay(),WDN=['日','月','火','水','木','金','土'];
+  const o=overlay(`<h1>毎週コピー</h1><div class="sub"><b>${esc(src.title)}</b>${src.p?'（練習日）':src.sr?'（自主練）':src.tn?'（大会）':''}　${esc(evTime(src))}<br>種類・時刻・全日の設定を、そのままコピーします。</div>
+  <label class="f">コピーする曜日</label><div class="chips" style="flex-wrap:wrap;overflow:visible" id="rpw">${WDN.map((w,i)=>`<button class="chip ${i===dow0?'on':''}" data-w="${i}">${w}</button>`).join('')}</div>
+  <label class="f">いつまで（この日を含む）</label><input type="date" id="rpe" value="${addD(src.date,56)}" min="${addD(src.date,1)}">
+  <div class="row" style="margin-top:6px;gap:6px;flex-wrap:wrap">${[[28,'4週間'],[56,'8週間'],[91,'3か月'],[182,'半年']].map(([n,l])=>`<button class="sm" data-q="${n}">${l}</button>`).join('')}</div>
+  <div class="sub" style="margin-top:10px" id="rpc"></div><div id="rpm"></div>
+  <div class="row" style="margin-top:12px"><button class="pri" id="rpg">コピーする</button><button id="rpx">閉じる</button></div>`);
+  const sel=new Set([dow0]);let allEv=A.events;
+  const dates=()=>{const e=o.querySelector('#rpe').value,out=[];if(!e||e<=src.date)return out;
+    for(let k=addD(src.date,1);k<=e&&out.length<200;k=addD(k,1)){if(!sel.has(new Date(k+'T00:00:00').getDay()))continue;
+      const dup=allEv.some(x=>x.date===k&&x.title===src.title&&!!x.p===!!src.p&&!!x.sr===!!src.sr&&!!x.tn===!!src.tn);if(!dup)out.push(k)}return out};
+  const upd=()=>{o.querySelectorAll('#rpw .chip').forEach(c=>c.classList.toggle('on',sel.has(+c.dataset.w)));const n=dates().length;o.querySelector('#rpc').textContent=n?`${n}日分の予定が追加されます（同じ内容がすでにある日は、とばします）。`:'追加される日がありません。曜日と終了日を確認してください。'};
+  o.querySelectorAll('#rpw .chip').forEach(c=>c.onclick=()=>{const w=+c.dataset.w;sel.has(w)?sel.delete(w):sel.add(w);upd()});
+  o.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{o.querySelector('#rpe').value=addD(src.date,+b.dataset.q);upd()});
+  o.querySelector('#rpe').onchange=upd;o.querySelector('#rpx').onclick=()=>o.remove();upd();
+  fetchAll('events').then(r=>{allEv=r;upd()}).catch(()=>{});
+  o.querySelector('#rpg').onclick=async()=>{
+    const ds=dates();if(!ds.length){upd();return}
+    const g=o.querySelector('#rpg');g.disabled=true;g.textContent='コピー中…';
+    const base={title:src.title,time:'',p:!!src.p,sr:!!src.sr,tn:!!src.tn,al:!!src.al,t1:src.t1||'',t2:src.t2||'',t3:src.t3||''};
+    try{await Promise.all(ds.map((k,i)=>DB.set(A.cid,'events',uid8(),{...base,date:k,t:Date.now()+i})));o.remove()}
+    catch(e){g.disabled=false;g.textContent='コピーする';o.querySelector('#rpm').innerHTML=`<div class="warn">${esc(emsg(e.code||e.message))}</div>`}
+  };
 }
 
 /* ---- 設定 ---- */
